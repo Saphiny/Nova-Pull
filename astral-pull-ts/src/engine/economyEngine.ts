@@ -1,15 +1,256 @@
-import type { GameState } from '../types/game';
-import { ECONOMY_CONSTANTS, UPGRADE_NODES } from '../config/balance';
-import { CARD_CATALOG } from '../data/cards';
+import type { BoosterTierId, CardDefinition, GameState, UpgradeNode } from '../types/game';
+import {
+  ACHIEVEMENT_DEFINITIONS,
+  BOOSTER_ORDER,
+  ECONOMY_CONSTANTS,
+  UPGRADE_NODES,
+} from '../config/balance';
+import { CARD_CATALOG, getCardsByBoosterTier } from '../data/cards';
 
 /**
- * Moteur pur d'économie : calcul de production d'Éclats/seconde et coûts d'améliorations.
+ * Moteur pur d'économie : production d'Éclats, plafond de doublons,
+ * recyclage, bonus de collection, succès et achat d'améliorations (sans dépendance React).
  */
 
+export function getUpgradeNode(upgradeId: string): UpgradeNode | undefined {
+  return UPGRADE_NODES.find((u) => u.id === upgradeId);
+}
+
 export function getUpgradeCost(upgradeId: string, currentLevel: number): number {
-  const node = UPGRADE_NODES.find((u) => u.id === upgradeId);
+  const node = getUpgradeNode(upgradeId);
   if (!node || currentLevel >= node.maxLevel) return Infinity;
   return Math.floor(node.baseCost * Math.pow(node.costMultiplier, currentLevel));
+}
+
+export function areUpgradeRequirementsMet(state: GameState, node: UpgradeNode): boolean {
+  return node.requires.every((reqId) => (state.upgrades[reqId] ?? 0) > 0);
+}
+
+export function canBuyUpgrade(state: GameState, upgradeId: string): boolean {
+  const node = getUpgradeNode(upgradeId);
+  if (!node) return false;
+
+  const currentLevel = state.upgrades[upgradeId] ?? 0;
+  if (currentLevel >= node.maxLevel) return false;
+  if (!areUpgradeRequirementsMet(state, node)) return false;
+
+  const cost = getUpgradeCost(upgradeId, currentLevel);
+  if (!Number.isFinite(cost)) return false;
+
+  if (node.currency === 'shards') {
+    return state.shards >= cost;
+  }
+  return state.prestige.ascensionPoints >= cost;
+}
+
+export function calculateAutoIntervalMs(autoOpenerLevel: number): number {
+  if (autoOpenerLevel <= 0) return ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS;
+  const node = getUpgradeNode('auto_opener');
+  const reductionPerLevel = node?.effectPerLevel ?? 400;
+  const raw = ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS - (autoOpenerLevel - 1) * reductionPerLevel;
+  return Math.max(ECONOMY_CONSTANTS.MIN_AUTO_INTERVAL_MS, raw);
+}
+
+export function buyUpgradeInState(state: GameState, upgradeId: string): GameState | null {
+  if (!canBuyUpgrade(state, upgradeId)) return null;
+
+  const node = getUpgradeNode(upgradeId);
+  if (!node) return null;
+
+  const currentLevel = state.upgrades[upgradeId] ?? 0;
+  const cost = getUpgradeCost(upgradeId, currentLevel);
+  const nextLevel = currentLevel + 1;
+
+  const nextUpgrades: Record<string, number> = {
+    ...state.upgrades,
+    [upgradeId]: nextLevel,
+  };
+
+  let nextShards = state.shards;
+  let nextPrestige = state.prestige;
+
+  if (node.currency === 'shards') {
+    nextShards -= cost;
+  } else {
+    nextPrestige = {
+      ...state.prestige,
+      ascensionPoints: state.prestige.ascensionPoints - cost,
+    };
+  }
+
+  let nextAutomation = state.automationSettings;
+  if (upgradeId === 'auto_opener') {
+    nextAutomation = {
+      ...state.automationSettings,
+      unlocked: true,
+      intervalMs: calculateAutoIntervalMs(nextLevel),
+    };
+  }
+
+  return evaluateAchievements({
+    ...state,
+    shards: nextShards,
+    prestige: nextPrestige,
+    upgrades: nextUpgrades,
+    automationSettings: nextAutomation,
+  }).nextState;
+}
+
+export function getEffectiveDuplicateCap(state: GameState, card: CardDefinition): number {
+  const baseCap = card.duplicateCap > 0 ? card.duplicateCap : ECONOMY_CONSTANTS.BASE_DUPLICATE_CAP;
+  let bonusCap = 0;
+
+  for (const node of UPGRADE_NODES) {
+    if (node.category === 'cap') {
+      const level = state.upgrades[node.id] ?? 0;
+      if (level > 0) {
+        bonusCap += level * node.effectPerLevel;
+      }
+    }
+  }
+
+  return baseCap + Math.floor(bonusCap);
+}
+
+export function calculateSetCompletionBonus(state: GameState): {
+  multiplier: number;
+  completedTiers: BoosterTierId[];
+  maxedTiers: BoosterTierId[];
+} {
+  const completedTiers: BoosterTierId[] = [];
+  const maxedTiers: BoosterTierId[] = [];
+  let bonus = 0;
+
+  for (const tier of BOOSTER_ORDER) {
+    const cards = getCardsByBoosterTier(tier);
+    if (cards.length === 0) continue;
+
+    const allDiscovered = cards.every((c) => state.collection[c.id]?.discovered);
+    if (allDiscovered) {
+      completedTiers.push(tier);
+      bonus += ECONOMY_CONSTANTS.SET_DISCOVERY_BONUS;
+
+      const allMaxed = cards.every(
+        (c) => (state.collection[c.id]?.count ?? 0) >= getEffectiveDuplicateCap(state, c)
+      );
+      if (allMaxed) {
+        maxedTiers.push(tier);
+        bonus += ECONOMY_CONSTANTS.SET_MAXED_BONUS;
+      }
+    }
+  }
+
+  return {
+    multiplier: 1 + bonus,
+    completedTiers,
+    maxedTiers,
+  };
+}
+
+export function getAchievementBonusMultiplier(state: GameState): number {
+  const count = state.unlockedAchievements?.length ?? 0;
+  return 1 + count * ECONOMY_CONSTANTS.ACHIEVEMENT_SHARD_BONUS;
+}
+
+export function evaluateAchievements(state: GameState): {
+  nextState: GameState;
+  newlyUnlocked: string[];
+} {
+  const unlocked = new Set<string>(state.unlockedAchievements ?? []);
+  const newlyUnlocked: string[] = [];
+
+  const cappedCardCount = CARD_CATALOG.filter(
+    (c) => (state.collection[c.id]?.count ?? 0) >= getEffectiveDuplicateCap(state, c)
+  ).length;
+
+  const hasDiscoveredRarity = (rarity: CardDefinition['rarity']): boolean =>
+    CARD_CATALOG.some((c) => c.rarity === rarity && state.collection[c.id]?.discovered);
+
+  const checks: Record<string, boolean> = {
+    ach_first_pull: state.stats.totalBoostersOpened >= 1,
+    ach_100_packs: state.stats.totalBoostersOpened >= 100,
+    ach_first_legendary: hasDiscoveredRarity('legendary'),
+    ach_first_mythic:
+      state.discoveredRarities.includes('mythic') || hasDiscoveredRarity('mythic'),
+    ach_first_transcendent:
+      state.discoveredRarities.includes('transcendent') || hasDiscoveredRarity('transcendent'),
+    ach_first_ascension: state.prestige.ascensionCount >= 1,
+    ach_5_capped: cappedCardCount >= 5,
+    ach_unlock_diamond: state.unlockedTiers.includes('diamond'),
+    ach_unlock_astral: state.unlockedTiers.includes('astral'),
+    ach_unlock_divine: state.unlockedTiers.includes('divine'),
+  };
+
+  let bonusAP = 0;
+  for (const def of ACHIEVEMENT_DEFINITIONS) {
+    if (!unlocked.has(def.id) && checks[def.id]) {
+      unlocked.add(def.id);
+      newlyUnlocked.push(def.id);
+      bonusAP += def.rewardAscensionPoints;
+    }
+  }
+
+  if (newlyUnlocked.length === 0) {
+    return { nextState: state, newlyUnlocked: [] };
+  }
+
+  const nextTotalAP = state.prestige.totalAscensionPointsEarned + bonusAP;
+  return {
+    nextState: {
+      ...state,
+      unlockedAchievements: Array.from(unlocked),
+      prestige:
+        bonusAP > 0
+          ? {
+              ...state.prestige,
+              ascensionPoints: state.prestige.ascensionPoints + bonusAP,
+              totalAscensionPointsEarned: nextTotalAP,
+              globalMultiplier:
+                1 + nextTotalAP * ECONOMY_CONSTANTS.ASCENSION_PASSIVE_BONUS_PER_POINT,
+            }
+          : state.prestige,
+    },
+    newlyUnlocked,
+  };
+}
+
+export function getShardMultiplier(state: GameState): number {
+  const resonanceLvl = state.upgrades['shard_multiplier'] ?? 0;
+  const resonanceMult = Math.pow(1.25, resonanceLvl);
+
+  const prestigeMultLvl = state.upgrades['prestige_shard_mult'] ?? 0;
+  const prestigeNodeMult = Math.pow(1.5, prestigeMultLvl);
+
+  const setMult = calculateSetCompletionBonus(state).multiplier;
+  const achievementMult = getAchievementBonusMultiplier(state);
+
+  return (
+    resonanceMult *
+    prestigeNodeMult *
+    state.prestige.globalMultiplier *
+    setMult *
+    achievementMult
+  );
+}
+
+export function calculateDuplicateShardValue(
+  state: GameState,
+  card: CardDefinition,
+  boosterCostShards: number,
+  isCappedDuplicate: boolean
+): number {
+  const mult = getShardMultiplier(state);
+  const rawBase = Math.max(1, card.baseShardValue + boosterCostShards * 0.03);
+  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.5));
+
+  if (!isCappedDuplicate) {
+    return baseDuplicateShards;
+  }
+
+  return Math.max(
+    baseDuplicateShards + 1,
+    Math.floor(baseDuplicateShards * ECONOMY_CONSTANTS.CAPPED_DUPLICATE_BONUS_MULTIPLIER)
+  );
 }
 
 export function calculateShardsPerSecond(state: GameState): number {
@@ -17,12 +258,23 @@ export function calculateShardsPerSecond(state: GameState): number {
   for (const card of CARD_CATALOG) {
     const entry = state.collection[card.id];
     if (!entry || !entry.discovered || entry.count <= 0) continue;
-    const levelMult = Math.pow(1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL, entry.count - 1);
+
+    const effectiveCount = Math.min(entry.count, getEffectiveDuplicateCap(state, card));
+    const levelMult = Math.pow(
+      1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL,
+      Math.max(0, effectiveCount - 1)
+    );
     baseEps += card.baseShardValue * levelMult;
   }
 
-  const resonanceLvl = state.upgrades['shard_multiplier'] ?? 0;
-  const resonanceMult = Math.pow(1.25, resonanceLvl);
+  return baseEps * getShardMultiplier(state);
+}
 
-  return baseEps * resonanceMult * state.prestige.globalMultiplier;
+export function calculateOfflineShards(state: GameState, elapsedMs: number): number {
+  if (elapsedMs <= 1000) return 0;
+  const eps = calculateShardsPerSecond(state);
+  if (eps <= 0) return 0;
+
+  const cappedSeconds = Math.min(elapsedMs / 1000, ECONOMY_CONSTANTS.MAX_OFFLINE_SECONDS);
+  return Math.floor(eps * cappedSeconds * ECONOMY_CONSTANTS.OFFLINE_EFFICIENCY);
 }

@@ -1,7 +1,7 @@
 import type { BoosterConfig, BoosterTierId, UpgradeNode } from '../types/game';
 
 /**
- * Squelette des constantes d'économie, seuils et taux de drop.
+ * Constantes d'économie, seuils, paliers de boosters et arbre d'améliorations / prestige.
  * Fichier réservé à l'agent Moteur / Équilibrage.
  */
 
@@ -10,14 +10,101 @@ export const ECONOMY_CONSTANTS = {
   STARTING_SHARDS: 10,
   BASE_DUPLICATE_CAP: 10,
   DUPLICATE_BONUS_PER_LEVEL: 0.25,
+  CAPPED_DUPLICATE_BONUS_MULTIPLIER: 2.5,
   ASCENSION_THRESHOLD_SHARDS: 400_000,
   ASCENSION_EXPONENT: 0.4,
   ASCENSION_PASSIVE_BONUS_PER_POINT: 0.25,
+  THRESHOLD_REDUCTION_PER_LEVEL: 0.15,
   DEFAULT_AUTO_INTERVAL_MS: 5000,
   MIN_AUTO_INTERVAL_MS: 800,
   MAX_OFFLINE_SECONDS: 8 * 3600,
   OFFLINE_EFFICIENCY: 0.75,
+  PITY_EPIC_THRESHOLD: 10,
+  PITY_LEGENDARY_THRESHOLD: 25,
+  PITY_MYTHIC_THRESHOLD: 60,
+  SET_DISCOVERY_BONUS: 0.25,
+  SET_MAXED_BONUS: 0.5,
+  ACHIEVEMENT_SHARD_BONUS: 0.1,
 } as const;
+
+export interface AchievementDefinition {
+  id: string;
+  name: string;
+  description: string;
+  rewardAscensionPoints: number;
+}
+
+export const ACHIEVEMENT_DEFINITIONS: AchievementDefinition[] = [
+  {
+    id: 'ach_first_pull',
+    name: 'Premier Tirage',
+    description: 'Ouvrir votre tout premier booster.',
+    rewardAscensionPoints: 0,
+  },
+  {
+    id: 'ach_100_packs',
+    name: 'Collectionneur Assidu',
+    description: 'Ouvrir 100 boosters au total.',
+    rewardAscensionPoints: 1,
+  },
+  {
+    id: 'ach_first_legendary',
+    name: 'Éclat Légendaire',
+    description: 'Découvrir au moins une carte Légendaire.',
+    rewardAscensionPoints: 1,
+  },
+  {
+    id: 'ach_first_mythic',
+    name: 'Mythe Révélé',
+    description: 'Découvrir la rareté secrète Mythique.',
+    rewardAscensionPoints: 2,
+  },
+  {
+    id: 'ach_first_transcendent',
+    name: 'Au-delà du Voile',
+    description: 'Découvrir la rareté secrète Transcendante.',
+    rewardAscensionPoints: 5,
+  },
+  {
+    id: 'ach_first_ascension',
+    name: 'Renaissance Stellaire',
+    description: 'Effectuer votre première Ascension.',
+    rewardAscensionPoints: 1,
+  },
+  {
+    id: 'ach_5_capped',
+    name: 'Surcharge de Doublons',
+    description: 'Atteindre le plafond de doublons sur 5 cartes distinctes.',
+    rewardAscensionPoints: 2,
+  },
+  {
+    id: 'ach_unlock_diamond',
+    name: 'Éclat Diamant',
+    description: 'Débloquer le palier Booster Diamant.',
+    rewardAscensionPoints: 2,
+  },
+  {
+    id: 'ach_unlock_astral',
+    name: 'Voyageur Astral',
+    description: 'Débloquer le palier Booster Astral.',
+    rewardAscensionPoints: 5,
+  },
+  {
+    id: 'ach_unlock_divine',
+    name: 'Architecte Divin',
+    description: 'Débloquer le palier Booster Divin.',
+    rewardAscensionPoints: 10,
+  },
+];
+
+export const BOOSTER_ORDER: BoosterTierId[] = [
+  'standard',
+  'silver',
+  'gold',
+  'diamond',
+  'astral',
+  'divine',
+];
 
 export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
   standard: {
@@ -28,7 +115,7 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 10,
     cardCount: 3,
     accentColor: '#94a3b8',
-    dropTable: { common: 60, uncommon: 25, rare: 12, epic: 2.5, legendary: 0.5 },
+    dropTable: { common: 55, uncommon: 25, rare: 12, epic: 5, legendary: 3 },
     unlockCondition: { minLifetimeShards: 0, minAscensions: 0 },
   },
   silver: {
@@ -39,7 +126,7 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 2_500,
     cardCount: 3,
     accentColor: '#38bdf8',
-    dropTable: { common: 30, uncommon: 30, rare: 26, epic: 11, legendary: 3 },
+    dropTable: { common: 64, uncommon: 20, rare: 10, epic: 4, legendary: 2 },
     unlockCondition: { minLifetimeShards: 0, minAscensions: 0 },
   },
   gold: {
@@ -50,7 +137,7 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 2_500_000,
     cardCount: 4,
     accentColor: '#fbbf24',
-    dropTable: { uncommon: 20, rare: 35, epic: 30, legendary: 14.5, mythic: 0.5 },
+    dropTable: { common: 73.2, uncommon: 15, rare: 7.5, epic: 2.5, legendary: 1.2, mythic: 0.6 },
     unlockCondition: { minLifetimeShards: 0, minAscensions: 0 },
   },
   diamond: {
@@ -61,7 +148,7 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 500_000_000,
     cardCount: 4,
     accentColor: '#60a5fa',
-    dropTable: { rare: 20, epic: 38, legendary: 41.2, mythic: 0.8 },
+    dropTable: { common: 81.2, uncommon: 11, rare: 5, epic: 1.6, legendary: 0.8, mythic: 0.4 },
     unlockCondition: {
       minLifetimeShards: 1e8,
       minAscensions: 1,
@@ -76,7 +163,15 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 300_000_000_000,
     cardCount: 5,
     accentColor: '#e879f9',
-    dropTable: { legendary: 55, mythic: 44.95, transcendent: 0.05 },
+    dropTable: {
+      common: 86.7,
+      uncommon: 8,
+      rare: 3.5,
+      epic: 1,
+      legendary: 0.5,
+      mythic: 0.2,
+      transcendent: 0.1,
+    },
     unlockCondition: {
       minLifetimeShards: 1e15,
       minAscensions: 3,
@@ -91,7 +186,15 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
     costShards: 250_000_000_000_000,
     cardCount: 5,
     accentColor: '#22d3ee',
-    dropTable: { legendary: 20, mythic: 79.9, transcendent: 0.1 },
+    dropTable: {
+      common: 91.05,
+      uncommon: 5.5,
+      rare: 2.2,
+      epic: 0.7,
+      legendary: 0.4,
+      mythic: 0.1,
+      transcendent: 0.05,
+    },
     unlockCondition: {
       minLifetimeShards: 1e24,
       minAscensions: 5,
@@ -101,10 +204,11 @@ export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
 };
 
 export const UPGRADE_NODES: UpgradeNode[] = [
+  // --- Améliorations en Éclats (réinitialisées lors de l'Ascension) ---
   {
     id: 'shard_multiplier',
     name: 'Résonance d’Éclats',
-    description: 'Multiplie la production d’Éclats de toutes vos cartes.',
+    description: 'Multiplie la production d’Éclats de toutes vos cartes (+25% / niv.).',
     category: 'economy',
     currency: 'shards',
     baseCost: 300,
@@ -116,7 +220,7 @@ export const UPGRADE_NODES: UpgradeNode[] = [
   {
     id: 'cosmic_luck',
     name: 'Chance Cosmique',
-    description: 'Augmente les probabilités de tirer des raretés supérieures.',
+    description: 'Augmente les probabilités de tirer des raretés supérieures (+18% / niv.).',
     category: 'luck',
     currency: 'shards',
     baseCost: 75,
@@ -128,7 +232,7 @@ export const UPGRADE_NODES: UpgradeNode[] = [
   {
     id: 'auto_opener',
     name: 'Ouverture Automatique',
-    description: 'Débloque et accélère l’ouverture automatique de boosters.',
+    description: 'Débloque et accélère l’achat et l’ouverture automatique de boosters.',
     category: 'automation',
     currency: 'shards',
     baseCost: 1_200,
@@ -138,16 +242,66 @@ export const UPGRADE_NODES: UpgradeNode[] = [
     effectPerLevel: 400,
   },
   {
+    id: 'shard_cap_boost',
+    name: 'Compression Stellaire',
+    description: 'Augmente le plafond de doublons conservables par carte (+2 / niv.).',
+    category: 'cap',
+    currency: 'shards',
+    baseCost: 5_000,
+    costMultiplier: 3.5,
+    maxLevel: 5,
+    requires: ['shard_multiplier'],
+    effectPerLevel: 2,
+  },
+
+  // --- Arbre de Prestige / Ascension (permanent) ---
+  {
+    id: 'prestige_shard_mult',
+    name: 'Harmonie Astrale',
+    description: 'Multiplie durablement tous les gains d’Éclats (+50% / niv.).',
+    category: 'prestige',
+    currency: 'ascensionPoints',
+    baseCost: 1,
+    costMultiplier: 2.2,
+    maxLevel: 15,
+    requires: [],
+    effectPerLevel: 0.5,
+  },
+  {
     id: 'limit_break_1',
-    name: 'Bris de Limite I',
-    description: 'Augmente le plafond de doublons conservables par carte.',
+    name: 'Bris de Limite',
+    description: 'Augmente le plafond de doublons conservables par carte (+15 / niv.).',
     category: 'cap',
     currency: 'ascensionPoints',
     baseCost: 2,
-    costMultiplier: 1,
-    maxLevel: 1,
+    costMultiplier: 2.5,
+    maxLevel: 5,
     requires: [],
     effectPerLevel: 15,
+  },
+  {
+    id: 'prestige_luck',
+    name: 'Bénédiction des Nébuleuses',
+    description: 'Améliore durablement les taux de drop des raretés élevées (+35% / niv.).',
+    category: 'luck',
+    currency: 'ascensionPoints',
+    baseCost: 3,
+    costMultiplier: 2.5,
+    maxLevel: 10,
+    requires: ['prestige_shard_mult'],
+    effectPerLevel: 0.35,
+  },
+  {
+    id: 'prestige_threshold_reduction',
+    name: 'Distorsion des Seuils',
+    description: 'Réduit les seuils d’Ascension et de déblocage des paliers (-15% / niv.).',
+    category: 'prestige',
+    currency: 'ascensionPoints',
+    baseCost: 4,
+    costMultiplier: 2.5,
+    maxLevel: 8,
+    requires: ['prestige_shard_mult'],
+    effectPerLevel: 0.15,
   },
   {
     id: 'unlock_diamond',
@@ -158,7 +312,7 @@ export const UPGRADE_NODES: UpgradeNode[] = [
     baseCost: 5,
     costMultiplier: 1,
     maxLevel: 1,
-    requires: [],
+    requires: ['prestige_shard_mult'],
     effectPerLevel: 1,
   },
   {

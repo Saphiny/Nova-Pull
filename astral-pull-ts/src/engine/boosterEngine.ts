@@ -6,23 +6,81 @@ import type {
   PackOpenResult,
 } from '../types/game';
 import { RARITY_METADATA } from '../types/game';
-import { BOOSTER_CONFIGS } from '../config/balance';
+import { BOOSTER_CONFIGS, BOOSTER_ORDER, ECONOMY_CONSTANTS } from '../config/balance';
 import { getCardsByBoosterTier } from '../data/cards';
+import {
+  calculateDuplicateShardValue,
+  evaluateAchievements,
+  getEffectiveDuplicateCap,
+} from './economyEngine';
+import { getThresholdMultiplier } from './prestigeEngine';
 
 /**
- * Moteur pur d'ouverture de boosters (sans dépendance React).
+ * Moteur pur d'ouverture de boosters (sans dépendance React) :
+ * - Visibilité progressive
+ * - Chance & tables de drop
+ * - Système de garantie (Pity)
+ * - Ouverture unitaire & en masse (×N)
+ * - Auto-ciblage du meilleur palier
  */
 
 export function isBoosterVisible(state: GameState, boosterId: BoosterTierId): boolean {
   const cfg = BOOSTER_CONFIGS[boosterId];
-  const { minLifetimeShards, minAscensions, requiredUpgradeId } = cfg.unlockCondition;
+  if (!cfg) return false;
   if (state.unlockedTiers.includes(boosterId)) return true;
+
+  const { minLifetimeShards, minAscensions, requiredUpgradeId } = cfg.unlockCondition;
+  const effectiveMinShards = minLifetimeShards * getThresholdMultiplier(state);
   const hasUpgrade = !requiredUpgradeId || (state.upgrades[requiredUpgradeId] ?? 0) > 0;
+
   return (
-    state.lifetimeShards >= minLifetimeShards &&
+    state.lifetimeShards >= effectiveMinShards &&
     state.prestige.ascensionCount >= minAscensions &&
     hasUpgrade
   );
+}
+
+export function getUnlockedBoosterTiers(state: GameState): BoosterTierId[] {
+  return BOOSTER_ORDER.filter((tierId) => isBoosterVisible(state, tierId));
+}
+
+export function getBestAffordableBooster(state: GameState): BoosterTierId {
+  const unlocked = getUnlockedBoosterTiers(state);
+  for (let i = unlocked.length - 1; i >= 0; i--) {
+    const tierId = unlocked[i];
+    if (state.shards >= BOOSTER_CONFIGS[tierId].costShards) {
+      return tierId;
+    }
+  }
+  return unlocked[0] ?? 'standard';
+}
+
+export function getLuckBonus(state: GameState): number {
+  const cosmicLvl = state.upgrades['cosmic_luck'] ?? 0;
+  const prestigeLuckLvl = state.upgrades['prestige_luck'] ?? 0;
+  return cosmicLvl * 0.18 + prestigeLuckLvl * 0.35;
+}
+
+export function getEffectiveDropTable(
+  state: GameState,
+  boosterId: BoosterTierId
+): Partial<Record<CardRarity, number>> {
+  const cfg = BOOSTER_CONFIGS[boosterId];
+  const luckBonus = getLuckBonus(state);
+  if (luckBonus <= 0) return cfg.dropTable;
+
+  const entries = Object.entries(cfg.dropTable) as [CardRarity, number][];
+  if (entries.length <= 1) return cfg.dropTable;
+
+  const minOrder = Math.min(...entries.map(([r]) => RARITY_METADATA[r].order));
+  const boosted: Partial<Record<CardRarity, number>> = {};
+
+  for (const [rarity, weight] of entries) {
+    const orderDiff = RARITY_METADATA[rarity].order - minOrder;
+    boosted[rarity] = orderDiff > 0 ? weight * (1 + luckBonus * orderDiff * 0.35) : weight;
+  }
+
+  return boosted;
 }
 
 export function rollRarityFromTable(dropTable: Partial<Record<CardRarity, number>>): CardRarity {
@@ -36,41 +94,99 @@ export function rollRarityFromTable(dropTable: Partial<Record<CardRarity, number
   return entries[entries.length - 1][0];
 }
 
+export function getPityCount(state: GameState, boosterId: BoosterTierId): number {
+  return state.pityCounters?.[boosterId] ?? 0;
+}
+
+function getGuaranteedPityRarity(
+  pityCount: number,
+  dropTable: Partial<Record<CardRarity, number>>
+): CardRarity | null {
+  if (pityCount >= ECONOMY_CONSTANTS.PITY_MYTHIC_THRESHOLD && (dropTable.mythic ?? 0) > 0) {
+    return 'mythic';
+  }
+  if (pityCount >= ECONOMY_CONSTANTS.PITY_LEGENDARY_THRESHOLD && (dropTable.legendary ?? 0) > 0) {
+    return 'legendary';
+  }
+  if (pityCount >= ECONOMY_CONSTANTS.PITY_EPIC_THRESHOLD && (dropTable.epic ?? 0) > 0) {
+    return 'epic';
+  }
+  return null;
+}
+
 export function resolveBoosterPull(
   state: GameState,
   boosterId: BoosterTierId,
   isAuto = false
 ): PackOpenResult | null {
   const cfg = BOOSTER_CONFIGS[boosterId];
-  if (!cfg || state.shards < cfg.costShards) return null;
+  if (!cfg || !isBoosterVisible(state, boosterId) || state.shards < cfg.costShards) {
+    return null;
+  }
 
   const pool = getCardsByBoosterTier(boosterId);
   if (pool.length === 0) return null;
 
+  const dropTable = getEffectiveDropTable(state, boosterId);
+  const pityCount = getPityCount(state, boosterId);
+  const guaranteedRarity = getGuaranteedPityRarity(pityCount, cfg.dropTable);
+
   const drawnCards: DrawnCard[] = [];
   let totalShardsEarned = 0;
 
+  const workingCounts: Record<string, number> = {};
+  const workingDiscovered = new Set<string>();
+  for (const [cardId, entry] of Object.entries(state.collection)) {
+    workingCounts[cardId] = entry.count;
+    if (entry.discovered) {
+      workingDiscovered.add(cardId);
+    }
+  }
+
+  const workingRarities = new Set<CardRarity>(state.discoveredRarities);
+  let hitHighRarity = false;
+
   for (let i = 0; i < cfg.cardCount; i++) {
-    const rarity = rollRarityFromTable(cfg.dropTable);
+    const isLastCard = i === cfg.cardCount - 1;
+    const rarity =
+      isLastCard && guaranteedRarity && !hitHighRarity
+        ? guaranteedRarity
+        : rollRarityFromTable(dropTable);
+
+    if (RARITY_METADATA[rarity].order >= RARITY_METADATA.epic.order) {
+      hitHighRarity = true;
+    }
+
     const candidates = pool.filter((c) => c.rarity === rarity);
     const chosen =
       candidates.length > 0
         ? candidates[Math.floor(Math.random() * candidates.length)]
         : pool[Math.floor(Math.random() * pool.length)];
 
-    const existing = state.collection[chosen.id];
-    const isNew = !existing || !existing.discovered;
-    const prevCount = existing?.count ?? 0;
-    const isCappedDuplicate = prevCount >= chosen.duplicateCap;
+    const prevCount = workingCounts[chosen.id] ?? 0;
+    const isNew = !workingDiscovered.has(chosen.id);
+    const effectiveCap = getEffectiveDuplicateCap(state, chosen);
+    const isCappedDuplicate = !isNew && prevCount >= effectiveCap;
     const newCount = isCappedDuplicate ? prevCount : prevCount + 1;
-    const shardsEarned = isCappedDuplicate ? Math.max(1, Math.floor(cfg.costShards * 0.05)) : 0;
+
+    workingCounts[chosen.id] = newCount;
+    workingDiscovered.add(chosen.id);
+
+    const shardsEarned = isNew
+      ? 0
+      : calculateDuplicateShardValue(state, chosen, cfg.costShards, isCappedDuplicate);
     totalShardsEarned += shardsEarned;
+
+    const isFirstRarityDiscovery = !workingRarities.has(chosen.rarity);
+    if (isFirstRarityDiscovery) {
+      workingRarities.add(chosen.rarity);
+    }
 
     const meta = RARITY_METADATA[chosen.rarity];
     drawnCards.push({
       definition: chosen,
       isNew,
-      isFirstRarityDiscovery: !state.discoveredRarities.includes(chosen.rarity),
+      isFirstRarityDiscovery,
       isCappedDuplicate,
       newCount,
       shardsEarned,
@@ -86,4 +202,85 @@ export function resolveBoosterPull(
     totalShardsEarned,
     wasAutoOpened: isAuto,
   };
+}
+
+export function openBoosterAndApply(
+  state: GameState,
+  boosterId: BoosterTierId,
+  isAuto = false
+): { nextState: GameState; result: PackOpenResult } | null {
+  const result = resolveBoosterPull(state, boosterId, isAuto);
+  if (!result) return null;
+
+  const cfg = BOOSTER_CONFIGS[boosterId];
+  const nextCollection = { ...state.collection };
+  const nextRarities = new Set<CardRarity>(state.discoveredRarities);
+
+  let hitEpicOrHigher = false;
+  for (const drawn of result.drawnCards) {
+    const prev = nextCollection[drawn.definition.id];
+    nextCollection[drawn.definition.id] = {
+      count: drawn.newCount,
+      discovered: true,
+      firstDiscoveredAt: prev?.firstDiscoveredAt ?? result.openedAt,
+    };
+    nextRarities.add(drawn.definition.rarity);
+    if (RARITY_METADATA[drawn.definition.rarity].order >= RARITY_METADATA.epic.order) {
+      hitEpicOrHigher = true;
+    }
+  }
+
+  const nextPityCounters: Partial<Record<BoosterTierId, number>> = {
+    ...(state.pityCounters ?? {}),
+    [boosterId]: hitEpicOrHigher ? 0 : getPityCount(state, boosterId) + 1,
+  };
+
+  const nextShards = state.shards - cfg.costShards + result.totalShardsEarned;
+  const nextLifetimeShards = state.lifetimeShards + result.totalShardsEarned;
+  const nextRunShards = state.runShards + result.totalShardsEarned;
+
+  const updatedState: GameState = {
+    ...state,
+    shards: nextShards,
+    lifetimeShards: nextLifetimeShards,
+    runShards: nextRunShards,
+    collection: nextCollection,
+    discoveredRarities: Array.from(nextRarities),
+    pityCounters: nextPityCounters,
+    stats: {
+      ...state.stats,
+      totalBoostersOpened: state.stats.totalBoostersOpened + 1,
+      totalCardsDrawn: state.stats.totalCardsDrawn + result.drawnCards.length,
+    },
+  };
+
+  const withTiers: GameState = {
+    ...updatedState,
+    unlockedTiers: getUnlockedBoosterTiers(updatedState),
+  };
+
+  return {
+    nextState: evaluateAchievements(withTiers).nextState,
+    result,
+  };
+}
+
+export function openMultipleBoosters(
+  state: GameState,
+  boosterId: BoosterTierId,
+  count: number,
+  isAuto = false
+): { nextState: GameState; results: PackOpenResult[] } {
+  const safeCount = Math.max(0, Math.min(100, Math.floor(count)));
+  let current = state;
+  const results: PackOpenResult[] = [];
+
+  for (let i = 0; i < safeCount; i++) {
+    const outcome = openBoosterAndApply(current, boosterId, isAuto);
+    if (!outcome) break;
+    current = outcome.nextState;
+    results.push(outcome.result);
+  }
+
+  return { nextState: current, results };
 }
