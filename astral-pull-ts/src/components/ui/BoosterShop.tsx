@@ -94,18 +94,18 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
   };
 
   return (
-    <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+    <section className="pixel-box shop-section" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div className="shop-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <h2 style={{ fontSize: 14, color: 'var(--px-accent-primary)' }}>BOUTIQUE DE BOOSTERS</h2>
-          <span style={{ fontSize: 12, color: 'var(--px-text-secondary)' }}>
+          <span className="shop-subtext" style={{ fontSize: 12, color: 'var(--px-text-secondary)' }}>
             Paliers découverts : {visibleBoosters.length}
           </span>
         </div>
 
         {/* Sélecteur de quantité d'ouverture */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>TIRAGE :</span>
+          <span className="shop-qty-label" style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>TIRAGE :</span>
           {([1, 5, 10] as PullQuantity[]).map((qty) => (
             <button
               key={qty}
@@ -131,7 +131,7 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
           return (
             <article
               key={cfg.id}
-              className="pixel-box-alt"
+              className="pixel-box-alt booster-card"
               style={{
                 padding: 14,
                 display: 'flex',
@@ -141,25 +141,25 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
                 borderColor: '#000000',
               }}
             >
-              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                <div className="pixel-inset" style={{ padding: 6, flexShrink: 0 }}>
+              <div className="booster-card-top" style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                <div className="pixel-inset booster-icon-wrap" style={{ padding: 6, flexShrink: 0 }}>
                   <PixelPackIcon color={cfg.accentColor} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <h3 style={{ fontSize: 12, color: cfg.accentColor }}>{cfg.name}</h3>
-                    <span className="pixel-badge" style={{ color: 'var(--px-text-secondary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <h3 className="booster-title" style={{ fontSize: 12, color: cfg.accentColor }}>{cfg.name}</h3>
+                    <span className="pixel-badge booster-count-badge" style={{ color: 'var(--px-text-secondary)' }}>
                       {cfg.cardCount} cartes
                     </span>
                   </div>
-                  <p style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--px-text-secondary)' }}>
+                  <p className="booster-desc" style={{ margin: '6px 0 0', fontSize: 12, color: 'var(--px-text-secondary)' }}>
                     {cfg.description}
                   </p>
                 </div>
               </div>
 
               {/* Taux de drop (masque les raretés secrètes non découvertes) */}
-              <div className="pixel-inset" style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              <div className="pixel-inset booster-drops" style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {dropEntries.map(([rarity, pct]) => {
                   const meta = RARITY_METADATA[rarity];
                   const isHiddenSecret = meta.isSecret && !state.discoveredRarities.includes(rarity);
@@ -178,7 +178,7 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
               </div>
 
               {/* Barre de progression vers le coût + ETA */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div className="booster-progress" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--px-text-secondary)' }}>
                   <span>Accessibilité ({costPct}%)</span>
                   <span style={{ color: canAffordAll ? 'var(--px-accent-green)' : 'var(--px-text-muted)' }}>
@@ -197,12 +197,13 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
               </div>
 
               {/* Prix & Bouton d'achat */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div className="booster-footer" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <div>
-                  <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>
+                  <div className="booster-cost-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>
                     COÛT {pullQty > 1 ? `(×${pullQty})` : ''}
                   </div>
                   <div
+                    className="booster-cost-value"
                     style={{
                       fontSize: 15,
                       fontWeight: 700,
@@ -214,7 +215,7 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
                 </div>
                 <button
                   type="button"
-                  className={`pixel-btn ${canAffordOne ? 'pixel-btn-primary' : ''}`}
+                  className={`pixel-btn booster-buy-btn ${canAffordOne ? 'pixel-btn-primary' : ''}`}
                   disabled={!canAffordOne}
                   onClick={() => handleBuy(cfg)}
                 >

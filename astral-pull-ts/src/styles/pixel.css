@@ -458,10 +458,171 @@ img {
 }
 
 @media (max-width: 640px) {
-  .app-shell {
-    padding: 10px 10px 76px;
+  body {
+    overflow: hidden;
   }
 
+  .app-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    padding: 6px 6px 54px;
+    gap: 6px;
+  }
+
+  .app-main-content {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Header HUD ultra-compact sur mobile */
+  .hud-header {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+    flex-shrink: 0;
+  }
+
+  .hud-top-row {
+    gap: 6px !important;
+  }
+
+  .hud-logo {
+    width: 20px;
+    height: 20px;
+  }
+
+  .hud-title {
+    font-size: 12px !important;
+  }
+
+  .hud-subtitle,
+  .hud-settings-label,
+  .tab-key-hint {
+    display: none !important;
+  }
+
+  .hud-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 5px !important;
+  }
+
+  .hud-stat-card {
+    padding: 4px 7px !important;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .hud-stat-label {
+    font-size: 8px !important;
+    white-space: nowrap;
+  }
+
+  .hud-stat-value {
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+
+  .hud-ascension-bar > div:first-child {
+    font-size: 8px !important;
+  }
+
+  /* Boutique : grille 2 colonnes compacte sans scroll */
+  .shop-section {
+    padding: 8px !important;
+    gap: 8px !important;
+    flex: 1 1 auto;
+  }
+
+  .shop-header {
+    gap: 6px !important;
+  }
+
+  .shop-header h2 {
+    font-size: 11px !important;
+  }
+
+  .shop-subtext,
+  .shop-qty-label {
+    display: none !important;
+  }
+
+  .grid-boosters {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .booster-card {
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+
+  .booster-card-top {
+    gap: 6px !important;
+    align-items: center !important;
+  }
+
+  .booster-icon-wrap {
+    padding: 3px !important;
+  }
+
+  .booster-icon-wrap svg {
+    width: 28px !important;
+    height: 32px !important;
+  }
+
+  .booster-title {
+    font-size: 9px !important;
+    line-height: 1.25;
+  }
+
+  .booster-count-badge {
+    font-size: 8px !important;
+    padding: 1px 4px !important;
+  }
+
+  .booster-desc,
+  .booster-drops {
+    display: none !important;
+  }
+
+  .booster-progress > div:first-child {
+    font-size: 8px !important;
+  }
+
+  .booster-footer {
+    gap: 4px !important;
+  }
+
+  .booster-cost-label {
+    display: none !important;
+  }
+
+  .booster-cost-value {
+    font-size: 12px !important;
+  }
+
+  .booster-buy-btn {
+    padding: 6px 8px !important;
+    font-size: 10px !important;
+  }
+
+  /* Album grille 3 colonnes sur mobile */
+  .grid-cards {
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .grid-upgrades {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  /* Barre d'onglets fixe en bas */
   .pixel-tabs {
     position: fixed;
     left: 0;
@@ -470,16 +631,26 @@ img {
     z-index: 90;
     background-color: var(--px-bg-panel);
     border-top: 4px solid #000000;
-    padding: 8px;
-    gap: 6px;
+    padding: 5px 6px;
+    gap: 5px;
     justify-content: space-around;
   }
 
   .pixel-tab {
     flex: 1 1 0;
-    padding: 8px 4px;
-    font-size: 9px;
+    padding: 7px 3px;
+    font-size: 8px;
     text-align: center;
+    white-space: nowrap;
+  }
+
+  .pixel-modal-backdrop {
+    padding: 6px;
+  }
+
+  .pixel-modal {
+    max-height: 94dvh;
+    padding: 10px;
   }
 
   .prestige-chain {

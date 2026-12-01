@@ -62,15 +62,15 @@ export function HeaderHud({
   });
 
   return (
-    <header className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <header className="pixel-box hud-header" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Ligne supérieure : Titre + Audio + Paramètres */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div className="hud-top-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <svg
             width="28"
             height="28"
             viewBox="0 0 16 16"
-            className="pixelated"
+            className="pixelated hud-logo"
             shapeRendering="crispEdges"
             aria-hidden="true"
           >
@@ -81,14 +81,14 @@ export function HeaderHud({
             <rect x="7" y="7" width="2" height="2" fill="#ffffff" />
           </svg>
           <div>
-            <h1 style={{ fontSize: 16, color: 'var(--px-accent-gold)' }}>ASTRAL PULL</h1>
-            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
+            <h1 className="hud-title" style={{ fontSize: 16, color: 'var(--px-accent-gold)' }}>ASTRAL PULL</h1>
+            <div className="hud-subtitle" style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
               Collectionneur de Boosters Cosmiques
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button
             type="button"
             className={`pixel-btn pixel-btn-sm ${muted ? '' : 'pixel-btn-primary'}`}
@@ -117,57 +117,58 @@ export function HeaderHud({
           </button>
 
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={onOpenSettings}>
-            ⚙ Paramètres
+            ⚙ <span className="hud-settings-label">Paramètres</span>
           </button>
         </div>
       </div>
 
       {/* Compteurs permanents */}
       <div
+        className="hud-stats-grid"
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
           gap: 10,
         }}
       >
-        <div className="pixel-inset" style={{ padding: '8px 12px' }}>
-          <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
             Éclats Stellaires
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-primary)' }}>
+          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-primary)' }}>
             ◆ {formatNumber(state.shards)}
           </div>
         </div>
 
-        <div className="pixel-inset" style={{ padding: '8px 12px' }}>
-          <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
             Production / sec
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-green)' }}>
+          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-green)' }}>
             +{formatNumber(shardsPerSecond)}/s
           </div>
         </div>
 
-        <div className="pixel-inset" style={{ padding: '8px 12px' }}>
-          <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
             Ascensions
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-purple)' }}>
+          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-purple)' }}>
             ★ {state.prestige.ascensionCount}
-            <span style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 6 }}>
+            <span style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 4 }}>
               (×{state.prestige.globalMultiplier.toFixed(2)})
             </span>
           </div>
         </div>
 
-        <div className="pixel-inset" style={{ padding: '8px 12px' }}>
-          <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
             Points de Prestige
           </div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
+          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
             ✦ {formatNumber(state.prestige.ascensionPoints)}
             {pendingAscensionPoints > 0 && (
-              <span style={{ fontSize: 11, color: 'var(--px-accent-green)', marginLeft: 6 }}>
+              <span style={{ fontSize: 11, color: 'var(--px-accent-green)', marginLeft: 4 }}>
                 (+{formatNumber(pendingAscensionPoints)})
               </span>
             )}
@@ -176,9 +177,9 @@ export function HeaderHud({
       </div>
 
       {/* Jauge permanente de progression vers l'Ascension */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div className="hud-ascension-bar" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--px-text-secondary)' }}>
-          <span>PROGRESSION ASCENSION ({formatNumber(state.runShards)} / {formatNumber(threshold)} ◆)</span>
+          <span>ASCENSION ({formatNumber(state.runShards)} / {formatNumber(threshold)} ◆)</span>
           <span style={{ color: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-text-muted)' }}>
             {pendingAscensionPoints > 0 ? `+${formatNumber(pendingAscensionPoints)} PP prêts !` : `${ascensionPct}%`}
           </span>
@@ -206,7 +207,7 @@ export function HeaderHud({
               onClick={() => onSelectTab(tab.id)}
               title={`Raccourci : touche ${tab.keyHint}`}
             >
-              <span style={{ opacity: 0.6, marginRight: 5 }}>[{tab.keyHint}]</span>
+              <span className="tab-key-hint" style={{ opacity: 0.6, marginRight: 5 }}>[{tab.keyHint}]</span>
               {tab.label}
               {tab.id === 'shop' && hasAffordableBooster && (
                 <span style={{ marginLeft: 6, color: '#4ade80' }}>◆</span>

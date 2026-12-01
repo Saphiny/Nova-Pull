@@ -132,12 +132,14 @@ export function App() {
           onToggleMute={handleToggleMute}
         />
 
-        {activeTab === 'shop' && (
-          <BoosterShop onPackOpened={(result) => setActivePackResult(result)} />
-        )}
-        {activeTab === 'album' && <CardAlbum />}
-        {activeTab === 'prestige' && <PrestigeTree />}
-        {activeTab === 'automation' && <AutomationPanel />}
+        <div className="app-main-content">
+          {activeTab === 'shop' && (
+            <BoosterShop onPackOpened={(result) => setActivePackResult(result)} />
+          )}
+          {activeTab === 'album' && <CardAlbum />}
+          {activeTab === 'prestige' && <PrestigeTree />}
+          {activeTab === 'automation' && <AutomationPanel />}
+        </div>
 
         {activePackResult && (
           <PackResultModal
