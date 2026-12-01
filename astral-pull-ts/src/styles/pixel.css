@@ -1,43 +1,493 @@
-/* Variables et classes de base Pixel Art 16-bit */
+/* ==========================================================================
+   ASTRAL PULL — Pixel Art 16-bit Design System
+   Règles strictes : zéro border-radius, zéro dégradé lisse, zéro ombre floue.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap');
+
 :root {
-  --px-bg-table: #102420;
-  --px-bg-panel: #192231;
-  --px-bg-inset: #0e141f;
+  --px-bg-table: #0c1821;
+  --px-bg-panel: #162235;
+  --px-bg-panel-alt: #1d2d44;
+  --px-bg-inset: #0b111b;
   --px-border-outer: #000000;
   --px-border-light: #475569;
+  --px-border-highlight: #64748b;
   --px-text-primary: #f8fafc;
   --px-text-secondary: #94a3b8;
+  --px-text-muted: #64748b;
   --px-accent-primary: #38bdf8;
   --px-accent-gold: #fbbf24;
-  --px-font-title: 'Press Start 2P', monospace;
-  --px-font-body: 'Silkscreen', 'VT323', monospace;
+  --px-accent-green: #4ade80;
+  --px-accent-red: #f43f5e;
+  --px-accent-purple: #e879f9;
+  --px-font-title: 'Press Start 2P', 'Courier New', monospace;
+  --px-font-body: 'Silkscreen', 'Courier New', monospace;
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  border-radius: 0;
+  border-radius: 0 !important;
   -webkit-font-smoothing: none;
   -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background-color: var(--px-bg-table);
   color: var(--px-text-primary);
   font-family: var(--px-font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  /* Motif damier pixel discret sans dégradé */
+  background-image:
+    repeating-conic-gradient(#0f1f2b 0% 25%, #0c1821 0% 50%);
+  background-size: 16px 16px;
 }
 
-.pixelated {
+/* Champ d'étoiles pixelisé fixe sans dégradé */
+.pixel-starfield {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.pixel-starfield::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3px;
+  height: 3px;
+  background: transparent;
+  box-shadow:
+    6vw 12vh 0 #334155,
+    18vw 28vh 0 #475569,
+    31vw 8vh 0 #38bdf8,
+    44vw 42vh 0 #334155,
+    58vw 16vh 0 #fbbf24,
+    72vw 35vh 0 #475569,
+    85vw 14vh 0 #38bdf8,
+    92vw 52vh 0 #334155,
+    12vw 64vh 0 #475569,
+    27vw 78vh 0 #e879f9,
+    49vw 71vh 0 #334155,
+    66vw 84vh 0 #38bdf8,
+    79vw 66vh 0 #475569,
+    94vw 88vh 0 #fbbf24,
+    8vw 91vh 0 #334155;
+  animation: pixel-twinkle 2.4s steps(2, end) infinite;
+}
+
+@keyframes pixel-twinkle {
+  0%, 100% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes pixel-step-pop {
+  0% {
+    transform: scale(0.96);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes pixel-border-pulse {
+  0%, 100% {
+    box-shadow: inset 2px 2px 0 #fbbf24, inset -2px -2px 0 #b45309, 4px 4px 0 #000000;
+  }
+  50% {
+    box-shadow: inset 2px 2px 0 #fef08a, inset -2px -2px 0 #fbbf24, 4px 4px 0 #000000;
+  }
+}
+
+.rarity-frame-legendary {
+  animation: pixel-border-pulse 1.6s steps(2, end) infinite;
+}
+
+.rarity-frame-mythic {
+  box-shadow:
+    inset 3px 3px 0 #f43f5e,
+    inset -3px -3px 0 #e879f9,
+    4px 4px 0 #000000;
+}
+
+.rarity-frame-transcendent {
+  box-shadow:
+    inset 3px 3px 0 #ffffff,
+    inset -3px -3px 0 #fef08a,
+    4px 4px 0 #000000;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--px-font-title);
+  margin: 0;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+}
+
+button, input, select, textarea {
+  font-family: var(--px-font-body);
+  border-radius: 0;
+}
+
+.pixelated,
+svg,
+canvas,
+img {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
 
+/* ---------- Conteneurs RPG ---------- */
+
 .pixel-box {
-  background: var(--px-bg-panel);
+  background-color: var(--px-bg-panel);
   border: 4px solid var(--px-border-outer);
   box-shadow:
     inset 3px 3px 0px var(--px-border-light),
+    inset -3px -3px 0px #0a0f18,
     4px 4px 0px #000000;
+}
+
+.pixel-box-alt {
+  background-color: var(--px-bg-panel-alt);
+  border: 4px solid var(--px-border-outer);
+  box-shadow:
+    inset 3px 3px 0px var(--px-border-highlight),
+    inset -3px -3px 0px #0e1624,
+    4px 4px 0px #000000;
+}
+
+.pixel-inset {
+  background-color: var(--px-bg-inset);
+  border: 3px solid var(--px-border-outer);
+  box-shadow:
+    inset 3px 3px 0px #05080d,
+    inset -2px -2px 0px #1e293b;
+}
+
+/* ---------- Boutons ---------- */
+
+.pixel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background-color: #253650;
+  color: var(--px-text-primary);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 3px 3px 0px #475569,
+    inset -3px -3px 0px #141e2e,
+    3px 3px 0px #000000;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  user-select: none;
+  transition: transform 60ms steps(2);
+}
+
+.pixel-btn:hover:not(:disabled) {
+  background-color: #314768;
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 3px 3px 0px #64748b,
+    inset -3px -3px 0px #141e2e,
+    4px 4px 0px #000000;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 3px 3px 0px #141e2e,
+    1px 1px 0px #000000;
+}
+
+.pixel-btn:disabled {
+  background-color: #171f2c;
+  color: var(--px-text-muted);
+  border-color: #000000;
+  box-shadow: inset 2px 2px 0px #232f42;
+  cursor: not-allowed;
+}
+
+.pixel-btn-primary {
+  background-color: #0284c7;
+  box-shadow:
+    inset 3px 3px 0px #38bdf8,
+    inset -3px -3px 0px #0369a1,
+    3px 3px 0px #000000;
+}
+
+.pixel-btn-primary:hover:not(:disabled) {
+  background-color: #0ea5e9;
+}
+
+.pixel-btn-gold {
+  background-color: #b45309;
+  color: #fef08a;
+  box-shadow:
+    inset 3px 3px 0px #fbbf24,
+    inset -3px -3px 0px #78350f,
+    3px 3px 0px #000000;
+}
+
+.pixel-btn-gold:hover:not(:disabled) {
+  background-color: #d97706;
+}
+
+.pixel-btn-green {
+  background-color: #15803d;
+  color: #dcfce7;
+  box-shadow:
+    inset 3px 3px 0px #4ade80,
+    inset -3px -3px 0px #14532d,
+    3px 3px 0px #000000;
+}
+
+.pixel-btn-green:hover:not(:disabled) {
+  background-color: #16a34a;
+}
+
+.pixel-btn-danger {
+  background-color: #9f1239;
+  color: #ffe4e6;
+  box-shadow:
+    inset 3px 3px 0px #fb7185,
+    inset -3px -3px 0px #4c0519,
+    3px 3px 0px #000000;
+}
+
+.pixel-btn-danger:hover:not(:disabled) {
+  background-color: #be123c;
+}
+
+.pixel-btn-sm {
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+/* ---------- Onglets de Navigation ---------- */
+
+.pixel-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pixel-tab {
+  padding: 10px 16px;
+  background-color: #121c2b;
+  color: var(--px-text-secondary);
+  border: 3px solid #000000;
+  box-shadow:
+    inset 2px 2px 0px #2a3a52,
+    3px 3px 0px #000000;
+  cursor: pointer;
+  font-family: var(--px-font-title);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.pixel-tab:hover {
+  color: var(--px-text-primary);
+  background-color: #1d2d44;
+}
+
+.pixel-tab-active {
+  background-color: #0284c7;
+  color: #ffffff;
+  box-shadow:
+    inset 3px 3px 0px #7dd3fc,
+    inset -3px -3px 0px #0369a1,
+    3px 3px 0px #000000;
+}
+
+/* ---------- Badges & Barres de progression ---------- */
+
+.pixel-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border: 2px solid #000000;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background-color: #0b111b;
+  box-shadow: 2px 2px 0px #000000;
+}
+
+.pixel-progress-track {
+  width: 100%;
+  height: 14px;
+  background-color: #070b12;
+  border: 2px solid #000000;
+  position: relative;
+  overflow: hidden;
+}
+
+.pixel-progress-track-sm {
+  height: 8px;
+}
+
+.pixel-progress-fill {
+  height: 100%;
+  background-color: var(--px-accent-primary);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.35);
+  transition: width 150ms steps(8);
+}
+
+/* ---------- Connecteurs d'Arbre de Prestige ---------- */
+
+.prestige-chain {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.prestige-chain-node {
+  flex: 1 1 240px;
+  min-width: 230px;
+}
+
+.prestige-chain-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+
+.prestige-chain-bar {
+  width: 24px;
+  height: 6px;
+  background-color: #334155;
+  border-top: 2px solid #000000;
+  border-bottom: 2px solid #000000;
+}
+
+.prestige-chain-bar-active {
+  background-color: var(--px-accent-gold);
+}
+
+/* ---------- Inputs & Selects ---------- */
+
+.pixel-input,
+.pixel-select,
+.pixel-textarea {
+  background-color: var(--px-bg-inset);
+  color: var(--px-text-primary);
+  border: 3px solid #000000;
+  padding: 8px 10px;
+  font-size: 13px;
+  box-shadow: inset 2px 2px 0px #05080d;
+  outline: none;
+}
+
+.pixel-input:focus,
+.pixel-select:focus,
+.pixel-textarea:focus {
+  border-color: var(--px-accent-primary);
+}
+
+/* ---------- Modales ---------- */
+
+.pixel-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(4, 8, 15, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 100;
+}
+
+.pixel-modal {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  animation: pixel-step-pop 120ms steps(2);
+}
+
+/* ---------- Layout & Responsive Mobile ---------- */
+
+.app-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 14px;
+}
+
+.grid-boosters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.grid-upgrades {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    padding: 10px 10px 76px;
+  }
+
+  .pixel-tabs {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 90;
+    background-color: var(--px-bg-panel);
+    border-top: 4px solid #000000;
+    padding: 8px;
+    gap: 6px;
+    justify-content: space-around;
+  }
+
+  .pixel-tab {
+    flex: 1 1 0;
+    padding: 8px 4px;
+    font-size: 9px;
+    text-align: center;
+  }
+
+  .prestige-chain {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .prestige-chain-link {
+    display: none;
+  }
 }
