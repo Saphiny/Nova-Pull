@@ -208,6 +208,8 @@ export interface AutomationSettings {
   unlocked: boolean;
   enabled: boolean;
   targetBoosterId: BoosterTierId;
+  /** Si true, cible automatiquement le palier débloqué le plus élevé achetable */
+  autoTargetBest?: boolean;
   /** Intervalle d'ouverture automatique en millisecondes */
   intervalMs: number;
   instantMode: boolean;
@@ -236,6 +238,10 @@ export interface GameState {
   upgrades: Record<string, number>;
   automationSettings: AutomationSettings;
   stats: GameStats;
+  /** Compteurs de garantie (Pity) par palier de booster */
+  pityCounters?: Partial<Record<BoosterTierId, number>>;
+  /** IDs des succès débloqués */
+  unlockedAchievements?: string[];
 }
 
 export interface GameActions {
