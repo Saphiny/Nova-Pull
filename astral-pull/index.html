@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASTRAL PULL — Édition 16-Bit</title>
+    <meta
+      name="description"
+      content="Jeu incrémental rétro Pixel Art d'ouverture de boosters cosmiques façon JCC Pokémon Pocket."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+    <div id="particle-layer" class="particle-layer" aria-hidden="true"></div>
+
+    <div id="app-shell" class="app-shell">
+      <!-- En-tête rétro RPG / Cartouche -->
+      <header class="top-hud pixel-box">
+        <div class="brand-block">
+          <div class="brand-mark pixel-box-sm" aria-hidden="true">✦</div>
+          <div>
+            <h1 class="brand-title">ASTRAL PULL</h1>
+            <p class="brand-sub">EDITION 16-BIT // COSMOS</p>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill stat-shards pixel-inset">
+            <span class="stat-label">ECLATS</span>
+            <span id="hud-shards" class="stat-value tabular-nums">10</span>
+          </div>
+          <div class="stat-pill pixel-inset">
+            <span class="stat-label">PROD/SEC</span>
+            <span id="hud-eps" class="stat-value tabular-nums">0 /s</span>
+          </div>
+          <div class="stat-pill pixel-inset">
+            <span class="stat-label">PRESTIGE</span>
+            <span id="hud-pp" class="stat-value tabular-nums">0 PP</span>
+            <span id="hud-pp-bonus" class="stat-sublabel tabular-nums">+0 %</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btn-channel" class="btn btn-secondary" title="Canaliser manuellement des Éclats">
+            ✦ CANALISER <span id="channel-amount" class="tabular-nums">+1</span>
+          </button>
+          <button id="btn-quick-prestige" class="btn btn-prestige" disabled>
+            ASCENSION <span id="hud-pending-pp" class="tabular-nums">(+0)</span>
+          </button>
+          <div class="save-menu">
+            <button id="btn-toggle-mute" class="btn btn-icon" title="Activer / Couper le son 8-bit">
+              🔊 SON
+            </button>
+            <button id="btn-export-save" class="btn btn-icon" title="Exporter (JSON)">
+              ↓ EXP
+            </button>
+            <button id="btn-import-save" class="btn btn-icon" title="Importer (JSON)">
+              ↑ IMP
+            </button>
+            <button id="btn-hard-reset" class="btn btn-icon btn-danger-subtle" title="Réinitialisation complète">
+              ↺ RAZ
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Barre de navigation à 4 onglets -->
+      <nav class="tab-nav pixel-box" role="tablist" aria-label="Navigation principale">
+        <button
+          id="tab-btn-shop"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          data-tab="shop"
+        >
+          [1] BOUTIQUE
+          <span id="badge-new-shop" class="tab-badge badge-new hidden">NOUVEAU !</span>
+        </button>
+        <button
+          id="tab-btn-album"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="album"
+        >
+          [2] ALBUM
+          <span id="badge-album" class="tab-badge tabular-nums">0/39</span>
+          <span id="badge-new-album" class="tab-badge badge-new hidden">NOUVEAU !</span>
+        </button>
+        <button
+          id="tab-btn-upgrades"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="upgrades"
+        >
+          [3] AMELIORATIONS
+        </button>
+        <button
+          id="tab-btn-prestige"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="prestige"
+        >
+          [4] ASCENSION
+          <span id="badge-prestige" class="tab-badge tabular-nums hidden">+0</span>
+        </button>
+      </nav>
+
+      <!-- Zone de contenu principale -->
+      <main class="main-content">
+        <!-- ONGLET 1 : BOUTIQUE & OUVERTURE POCKET -->
+        <section id="panel-shop" class="tab-panel active" role="tabpanel">
+          <div class="shop-layout">
+            <aside class="booster-list-col pixel-box">
+              <div class="panel-header-row">
+                <h2>PALIERS BOOSTERS</h2>
+                <span id="cards-per-pack-label" class="muted-meta tabular-nums">3 CARTES</span>
+              </div>
+              <div id="booster-list" class="booster-list"></div>
+            </aside>
+
+            <div class="opening-stage-col pixel-box">
+              <div class="stage-header">
+                <div>
+                  <h2 id="stage-title">TABLE DE TIRAGE</h2>
+                  <p id="stage-subtitle" class="muted-meta">
+                    CHOISISSEZ UN BOOSTER A GAUCHE POUR COMMENCER.
+                  </p>
+                </div>
+                <div class="stage-controls">
+                  <label id="instant-toggle-wrap" class="toggle-chip hidden">
+                    <input type="checkbox" id="toggle-instant-mode" />
+                    <span>INSTANT</span>
+                  </label>
+                  <button id="btn-reveal-all" class="btn btn-secondary btn-sm hidden">
+                    TOUT PASSER &gt;&gt;
+                  </button>
+                </div>
+              </div>
+
+              <div id="stage-arena" class="stage-arena pixel-inset">
+                <div class="stage-empty-state">
+                  <div class="empty-orb pixel-box-sm">✦</div>
+                  <p class="pixel-h3">PRET POUR LE TIRAGE</p>
+                  <span class="muted-meta">
+                    VOUS AVEZ ASSEZ D'ECLATS POUR OUVRIR LE BOOSTER STANDARD.
+                  </span>
+                </div>
+              </div>
+
+              <div id="stage-summary" class="stage-summary pixel-inset hidden"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ONGLET 2 : ALBUM / COLLECTION -->
+        <section id="panel-album" class="tab-panel" role="tabpanel">
+          <div class="album-header pixel-box">
+            <div>
+              <h2>ALBUM STELLAIRE</h2>
+              <p class="muted-meta">
+                PLAFOND ACTUEL : <strong id="album-cap-label" class="tabular-nums">NIV. 10</strong>
+                (x1.25 PRODUCTION / NIV.)
+              </p>
+            </div>
+            <div class="album-progress-box">
+              <div class="album-progress-text tabular-nums">
+                <span id="album-count-text">0 / 39</span> DECOUVERTES
+              </div>
+              <div class="progress-track pixel-inset">
+                <div id="album-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <div id="album-container" class="album-container"></div>
+        </section>
+
+        <!-- ONGLET 3 : AMÉLIORATIONS -->
+        <section id="panel-upgrades" class="tab-panel" role="tabpanel">
+          <div class="upgrades-header pixel-box">
+            <div>
+              <h2>AMELIORATIONS</h2>
+              <p class="muted-meta">
+                ACHETEES EN ECLATS. REINITIALISEES LORS DE L'ASCENSION.
+              </p>
+            </div>
+            <div id="auto-status-bar" class="auto-status-bar pixel-inset hidden">
+              <span class="auto-dot"></span>
+              <span>AUTO :</span>
+              <select id="select-auto-booster" class="select-compact"></select>
+              <button id="btn-toggle-auto" class="btn btn-secondary btn-sm">ACTIF</button>
+            </div>
+          </div>
+          <div id="upgrades-grid" class="upgrades-grid"></div>
+        </section>
+
+        <!-- ONGLET 4 : ASCENSION (PRESTIGE) -->
+        <section id="panel-prestige" class="tab-panel" role="tabpanel">
+          <div class="prestige-hero pixel-box">
+            <div class="prestige-info">
+              <h2>ASCENSION COSMIQUE</h2>
+              <p class="muted-meta">
+                REINITIALISE ECLATS, CARTES ET AMELIORATIONS CONTRE DES
+                <strong>POINTS DE PRESTIGE (PP)</strong>. CHAQUE PP DONNE <strong>+25 % PRODUCTION</strong>.
+              </p>
+              <div class="prestige-metrics">
+                <div class="metric-box pixel-inset">
+                  <span class="metric-label">ECLATS PARTIE</span>
+                  <span id="prestige-run-shards" class="metric-val tabular-nums">0</span>
+                </div>
+                <div class="metric-box pixel-inset">
+                  <span class="metric-label">PROCHAIN PP A</span>
+                  <span id="prestige-next-threshold" class="metric-val tabular-nums">400 K</span>
+                </div>
+                <div class="metric-box pixel-inset">
+                  <span class="metric-label">PP DISPONIBLES</span>
+                  <span id="prestige-available-pp" class="metric-val tabular-nums">0</span>
+                </div>
+                <div class="metric-box pixel-inset">
+                  <span class="metric-label">BONUS PASSIF</span>
+                  <span id="prestige-total-bonus" class="metric-val tabular-nums">+0 %</span>
+                </div>
+              </div>
+            </div>
+            <div class="prestige-cta-box pixel-inset">
+              <div class="pending-pp-display tabular-nums">
+                +<span id="prestige-pending-big">0</span> PP
+              </div>
+              <button id="btn-perform-prestige" class="btn btn-prestige btn-lg" disabled>
+                ASCENSION
+              </button>
+              <span id="prestige-req-note" class="muted-meta tabular-nums">
+                SEUIL : 400 K ECLATS
+              </span>
+            </div>
+          </div>
+
+          <div class="tree-section pixel-box">
+            <h3>ARBRE DE PRESTIGE PERMANENT</h3>
+            <div id="prestige-tree-container" class="prestige-tree-grid"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Pied de page discret -->
+      <footer class="app-footer">
+        <span id="save-indicator" class="muted-meta">SAUVEGARDE AUTO ACTIVE</span>
+        <span id="footer-stats" class="muted-meta tabular-nums">BOOSTERS : 0 · ASCENSIONS : 0</span>
+      </footer>
+    </div>
+
+    <!-- Modale RPG -->
+    <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="modal-card pixel-box">
+        <div class="modal-header">
+          <h3 id="modal-title">INFORMATION</h3>
+          <button id="modal-close" class="btn btn-icon" aria-label="Fermer">X</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-footer" class="modal-footer"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

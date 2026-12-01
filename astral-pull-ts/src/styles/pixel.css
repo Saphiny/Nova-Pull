@@ -1,0 +1,43 @@
+/* Variables et classes de base Pixel Art 16-bit */
+:root {
+  --px-bg-table: #102420;
+  --px-bg-panel: #192231;
+  --px-bg-inset: #0e141f;
+  --px-border-outer: #000000;
+  --px-border-light: #475569;
+  --px-text-primary: #f8fafc;
+  --px-text-secondary: #94a3b8;
+  --px-accent-primary: #38bdf8;
+  --px-accent-gold: #fbbf24;
+  --px-font-title: 'Press Start 2P', monospace;
+  --px-font-body: 'Silkscreen', 'VT323', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: 0;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: var(--px-bg-table);
+  color: var(--px-text-primary);
+  font-family: var(--px-font-body);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.pixel-box {
+  background: var(--px-bg-panel);
+  border: 4px solid var(--px-border-outer);
+  box-shadow:
+    inset 3px 3px 0px var(--px-border-light),
+    4px 4px 0px #000000;
+}

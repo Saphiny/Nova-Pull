@@ -1,0 +1,14 @@
+{
+  "name": "astral-pull",
+  "version": "1.0.0",
+  "description": "Jeu incrémental d'ouverture de boosters sur le thème Astres & Cosmos",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5173 --host",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
