@@ -33,9 +33,8 @@ const SWIPE_FLIP_THRESHOLD_PX = 36;
 function CardBack({ edgePeekColor }: { edgePeekColor: string }) {
   return (
     <div
+      className="px-card-back"
       style={{
-        width: 188,
-        height: 278,
         position: 'relative',
         backgroundColor: '#090d16',
         border: '2px solid #000000',
@@ -47,6 +46,7 @@ function CardBack({ edgePeekColor }: { edgePeekColor: string }) {
     >
       <CardBackArtworkSvg edgePeekColor={edgePeekColor} />
       <div
+        className="px-card-back-hint"
         style={{
           position: 'absolute',
           bottom: 10,
@@ -211,15 +211,7 @@ export function CardFlipper({
 
       {/* Tapis de jeu cosmique (Playmat) */}
       <div className="px-playmat">
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            gap: 20,
-            padding: '6px 4px',
-          }}
-        >
+        <div className="px-playmat-grid">
           {cards.map((card, index) => {
             const isRevealed = revealedSet.has(index);
             const isCharging = chargingIndex === index;
@@ -283,16 +275,12 @@ export function CardFlipper({
                       style={
                         {
                           position: 'relative',
-                          width: 188,
-                          minHeight: 278,
                           backgroundColor: card.definition.palette.background,
                           border: `4px solid ${rarityMeta.color}`,
                           boxShadow: `inset 3px 3px 0 ${card.definition.palette.secondary}, inset -3px -3px 0 #000000, 5px 5px 0 #000000`,
-                          padding: 9,
                           display: 'flex',
                           flexDirection: 'column',
                           justifyContent: 'space-between',
-                          gap: 6,
                           overflow: 'hidden',
                           '--px-card-primary': rarityMeta.color,
                           '--px-card-secondary': rarityMeta.secondaryColor ?? '#ffffff',
@@ -422,11 +410,11 @@ export function CardFlipper({
 
                       {/* Illustration encadrée pour Commune -> Épique */}
                       {!isFullArt ? (
-                        <div style={{ display: 'flex', justifyContent: 'center', zIndex: 3 }}>
+                        <div className="px-card-art-wrap" style={{ display: 'flex', justifyContent: 'center', zIndex: 3 }}>
                           <CardIllustrationSvg definition={card.definition} />
                         </div>
                       ) : (
-                        <div style={{ flex: 1, minHeight: 96 }} />
+                        <div className="px-card-fullart-spacer" style={{ flex: 1 }} />
                       )}
 
                       {/* Nom, Description & Pied de carte (fond sombre lisible en Full Art) */}
@@ -451,6 +439,7 @@ export function CardFlipper({
                             }}
                           >
                             <div
+                              className="px-card-name"
                               style={{
                                 fontFamily: 'var(--px-font-title)',
                                 fontSize: 9,
@@ -465,6 +454,7 @@ export function CardFlipper({
                             </span>
                           </div>
                           <div
+                            className="px-card-flavor"
                             style={{
                               fontSize: 10,
                               color: '#cbd5e1',

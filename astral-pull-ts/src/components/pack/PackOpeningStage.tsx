@@ -23,6 +23,7 @@ import {
   setMuted as setSoundMuted,
   subscribeMuteChange,
 } from '../../audio/soundEngine';
+import { formatNumber } from '../ui/HeaderHud';
 
 export interface PackOpeningStageProps {
   initialBoosterId?: BoosterTierId;
@@ -256,6 +257,7 @@ export function PackOpeningStage({
 
       {/* En-tête de la scène */}
       <div
+        className="px-stage-header"
         style={{
           display: 'flex',
           flexWrap: 'wrap',
@@ -269,6 +271,7 @@ export function PackOpeningStage({
       >
         <div>
           <h2
+            className="px-stage-title"
             style={{
               margin: 0,
               fontFamily: 'var(--px-font-title)',
@@ -279,7 +282,7 @@ export function PackOpeningStage({
             OUVERTURE DE BOOSTER
           </h2>
           <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', marginTop: 4 }}>
-            Éclats disponibles : <strong style={{ color: '#f8fafc' }}>{state.shards}</strong>
+            Éclats : <strong style={{ color: '#f8fafc' }}>◆ {formatNumber(state.shards)}</strong>
           </div>
         </div>
 
