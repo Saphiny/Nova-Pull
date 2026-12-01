@@ -60,7 +60,7 @@ function PackResultModal({
               className="pixel-btn pixel-btn-sm pixel-btn-primary"
               onClick={onClose}
             >
-              ✕ Fermer [Échap]
+              ✕ Fermer
             </button>
           </div>
         </div>

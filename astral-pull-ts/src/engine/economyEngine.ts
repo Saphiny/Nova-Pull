@@ -216,10 +216,12 @@ export function evaluateAchievements(state: GameState): {
 
 export function getShardMultiplier(state: GameState): number {
   const resonanceLvl = state.upgrades['shard_multiplier'] ?? 0;
-  const resonanceMult = Math.pow(1.25, resonanceLvl);
+  const resonanceRate = getUpgradeNode('shard_multiplier')?.effectPerLevel ?? 0.18;
+  const resonanceMult = Math.pow(1 + resonanceRate, resonanceLvl);
 
   const prestigeMultLvl = state.upgrades['prestige_shard_mult'] ?? 0;
-  const prestigeNodeMult = Math.pow(1.5, prestigeMultLvl);
+  const prestigeRate = getUpgradeNode('prestige_shard_mult')?.effectPerLevel ?? 0.35;
+  const prestigeNodeMult = Math.pow(1 + prestigeRate, prestigeMultLvl);
 
   const setMult = calculateSetCompletionBonus(state).multiplier;
   const achievementMult = getAchievementBonusMultiplier(state);
@@ -240,8 +242,8 @@ export function calculateDuplicateShardValue(
   isCappedDuplicate: boolean
 ): number {
   const mult = getShardMultiplier(state);
-  const rawBase = Math.max(1, card.baseShardValue + boosterCostShards * 0.03);
-  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.5));
+  const rawBase = Math.max(0.5, card.baseShardValue * 0.4 + boosterCostShards * 0.015);
+  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.35));
 
   if (!isCappedDuplicate) {
     return baseDuplicateShards;
@@ -264,7 +266,7 @@ export function calculateShardsPerSecond(state: GameState): number {
       1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL,
       Math.max(0, effectiveCount - 1)
     );
-    baseEps += card.baseShardValue * levelMult;
+    baseEps += card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE * levelMult;
   }
 
   return baseEps * getShardMultiplier(state);

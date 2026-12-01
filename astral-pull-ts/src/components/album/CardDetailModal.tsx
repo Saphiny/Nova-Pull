@@ -13,9 +13,10 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
   const rarityMeta = RARITY_METADATA[card.rarity];
   const tierName = BOOSTER_CONFIGS[card.boosterTier]?.name ?? card.boosterTier;
   const count = entry?.count ?? 0;
+  const unitBaseRate = card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE;
   const effectiveBase =
     count > 0
-      ? card.baseShardValue * Math.pow(1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL, count - 1)
+      ? unitBaseRate * Math.pow(1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL, count - 1)
       : 0;
   const capPct = Math.min(100, Math.round((count / card.duplicateCap) * 100));
 
@@ -71,7 +72,7 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
             <span style={{ color: 'var(--px-text-secondary)' }}>Valeur de base</span>
-            <span>+{formatNumber(card.baseShardValue)} ◆/s</span>
+            <span>+{formatNumber(unitBaseRate)} ◆/s</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
             <span style={{ color: 'var(--px-text-secondary)' }}>Production carte (avec doublons)</span>

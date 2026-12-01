@@ -25,12 +25,12 @@ function formatUpgradeEffect(node: UpgradeNode, level: number): string {
       return `+${Math.round(node.effectPerLevel * 100)}%/niv (Actuel : +${bonus.toFixed(0)}%)`;
     }
     case 'auto_opener': {
-      if (level === 0) return 'Débloque l’auto-ouverture (-400ms/niv)';
+      if (level === 0) return `Débloque l’auto-ouverture (-${node.effectPerLevel}ms/niv)`;
       const interval = Math.max(
         ECONOMY_CONSTANTS.MIN_AUTO_INTERVAL_MS,
-        ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS - level * node.effectPerLevel
+        ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS - (level - 1) * node.effectPerLevel
       );
-      return `-400ms/niv (Intervalle : ${(interval / 1000).toFixed(1)}s)`;
+      return `-${node.effectPerLevel}ms/niv (Intervalle : ${(interval / 1000).toFixed(1)}s)`;
     }
     case 'limit_break_1':
       return `+${node.effectPerLevel} doublons max (Actuel : +${level * node.effectPerLevel})`;

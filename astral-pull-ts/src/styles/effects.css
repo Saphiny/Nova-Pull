@@ -564,7 +564,7 @@
 
   .px-playmat-grid {
     display: grid !important;
-    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(74px, 1fr));
     align-items: start;
     gap: 6px;
     padding: 2px;
@@ -585,7 +585,7 @@
 
   .px-card-back {
     width: 100% !important;
-    height: 142px !important;
+    height: 132px !important;
   }
 
   .px-card-back svg {
@@ -604,19 +604,19 @@
 
   .px-card-flipped {
     width: 100% !important;
-    min-height: 142px !important;
+    min-height: 132px !important;
     padding: 4px !important;
     gap: 3px !important;
     box-sizing: border-box;
   }
 
   .px-card-art-wrap svg {
-    width: 48px !important;
-    height: 48px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 
   .px-card-fullart-spacer {
-    min-height: 32px !important;
+    min-height: 28px !important;
   }
 
   .px-card-name {

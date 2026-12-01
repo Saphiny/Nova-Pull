@@ -3,8 +3,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { BOOSTER_CONFIGS } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
@@ -31,7 +29,9 @@ export interface PackOpeningStageProps {
   onPackComplete?: (result: PackOpenResult) => void;
 }
 
-type StagePhase = 'ready' | 'edge_peek' | 'revealing';
+type StagePhase = 'ready' | 'revealing';
+
+const MAX_DISPLAYED_CARDS = 8;
 
 const ALL_TIER_IDS: BoosterTierId[] = [
   'standard',
@@ -51,11 +51,30 @@ function getMaxRarityCard(cards: DrawnCard[]): DrawnCard | null {
   }, cards[0]);
 }
 
+function selectDisplayedCards(cards: DrawnCard[]): DrawnCard[] {
+  if (cards.length <= MAX_DISPLAYED_CARDS) return cards;
+  const indexed = cards.map((card, idx) => ({ card, idx }));
+  indexed.sort((a, b) => {
+    if (a.card.isFirstRarityDiscovery !== b.card.isFirstRarityDiscovery) {
+      return a.card.isFirstRarityDiscovery ? -1 : 1;
+    }
+    const rarityDiff =
+      RARITY_METADATA[b.card.definition.rarity].order -
+      RARITY_METADATA[a.card.definition.rarity].order;
+    if (rarityDiff !== 0) return rarityDiff;
+    if (a.card.isNew !== b.card.isNew) {
+      return a.card.isNew ? -1 : 1;
+    }
+    return b.card.shardsEarned - a.card.shardsEarned;
+  });
+  const top = indexed.slice(0, MAX_DISPLAYED_CARDS).sort((a, b) => a.idx - b.idx);
+  return top.map((item) => item.card);
+}
+
 /**
- * Scène interactive complète d'ouverture de boosters en Pixel Art :
+ * Scène interactive d'ouverture de boosters en Pixel Art :
  * 1. Sélection du palier & découpe interactive du sachet (`BoosterPack`)
- * 2. Aperçu interactif de la tranche empilée trahissant la rareté max (`edge_peek`)
- * 3. Révélation carte par carte sur tapis de jeu avec anticipation, flash & screen shake
+ * 2. Révélation carte par carte sur tapis de jeu (8 cartes max affichées) avec anticipation, flash & screen shake
  */
 export function PackOpeningStage({
   initialBoosterId = 'standard',
@@ -69,28 +88,25 @@ export function PackOpeningStage({
   const [activeResult, setActiveResult] = useState<PackOpenResult | null>(null);
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [localInstantMode, setLocalInstantMode] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
   const [flashColor, setFlashColor] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
-  const edgePeekTimerRef = useRef<number | null>(null);
   const flashTimerRef = useRef<number | null>(null);
-  const edgeSwipeStartYRef = useRef<number | null>(null);
-
-  const effectiveInstant = state.automationSettings.instantMode || localInstantMode;
 
   const visibleTiers = useMemo(() => {
     return ALL_TIER_IDS.filter((tierId) => isBoosterVisible(state, tierId));
   }, [state]);
 
+  const displayedCards = useMemo(
+    () => (activeResult ? selectDisplayedCards(activeResult.drawnCards) : []),
+    [activeResult]
+  );
+
   useEffect(() => {
     const unsub = subscribeMuteChange(setMuted);
     return () => {
       unsub();
-      if (edgePeekTimerRef.current !== null) {
-        window.clearTimeout(edgePeekTimerRef.current);
-      }
       if (flashTimerRef.current !== null) {
         window.clearTimeout(flashTimerRef.current);
       }
@@ -113,15 +129,15 @@ export function PackOpeningStage({
   if (externalPackResult !== prevExternalResult) {
     setPrevExternalResult(externalPackResult);
     if (externalPackResult) {
+      const shown = selectDisplayedCards(externalPackResult.drawnCards);
       setActiveResult(externalPackResult);
       setErrorMessage(null);
-      if (externalPackResult.wasAutoOpened || effectiveInstant) {
-        setRevealedIndices(externalPackResult.drawnCards.map((_, i) => i));
-        setPhase('revealing');
+      if (externalPackResult.wasAutoOpened) {
+        setRevealedIndices(shown.map((_, i) => i));
       } else {
         setRevealedIndices([]);
-        setPhase('edge_peek');
       }
+      setPhase('revealing');
     }
   }
 
@@ -133,53 +149,29 @@ export function PackOpeningStage({
       const cfg = BOOSTER_CONFIGS[selectedTier];
       setErrorMessage(
         state.shards < cfg.costShards
-          ? `Éclats insuffisants (${state.shards} / ${cfg.costShards} requis).`
+          ? `Éclats insuffisants (${formatNumber(state.shards)} / ${formatNumber(cfg.costShards)} requis).`
           : `Impossible d'ouvrir le ${cfg.name}.`
       );
       return;
     }
 
+    const shown = selectDisplayedCards(result.drawnCards);
     setActiveResult(result);
 
-    if (effectiveInstant || result.wasAutoOpened) {
-      setRevealedIndices(result.drawnCards.map((_, idx) => idx));
+    if (result.wasAutoOpened) {
+      setRevealedIndices(shown.map((_, idx) => idx));
       setPhase('revealing');
       onPackComplete?.(result);
       return;
     }
 
     setRevealedIndices([]);
-    setPhase('edge_peek');
-
-    edgePeekTimerRef.current = window.setTimeout(() => {
-      setPhase('revealing');
-    }, 1500);
-  };
-
-  const handleSkipEdgePeek = () => {
-    if (edgePeekTimerRef.current !== null) {
-      window.clearTimeout(edgePeekTimerRef.current);
-      edgePeekTimerRef.current = null;
-    }
     setPhase('revealing');
   };
 
-  const handleEdgePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    edgeSwipeStartYRef.current = e.clientY;
-  };
-
-  const handleEdgePointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (edgeSwipeStartYRef.current === null) return;
-    const deltaY = e.clientY - edgeSwipeStartYRef.current;
-    edgeSwipeStartYRef.current = null;
-    if (deltaY <= -28 || Math.abs(deltaY) < 8) {
-      handleSkipEdgePeek();
-    }
-  };
-
   const handleRevealCard = (index: number) => {
-    if (activeResult) {
-      const card = activeResult.drawnCards[index];
+    const card = displayedCards[index];
+    if (card) {
       const meta = RARITY_METADATA[card.definition.rarity];
       if (meta.order >= 5) {
         triggerHighRarityJuice(meta.color);
@@ -189,7 +181,7 @@ export function PackOpeningStage({
     setRevealedIndices((prev) => {
       if (prev.includes(index)) return prev;
       const next = [...prev, index];
-      if (activeResult && next.length === activeResult.drawnCards.length) {
+      if (activeResult && next.length === displayedCards.length) {
         onPackComplete?.(activeResult);
       }
       return next;
@@ -198,22 +190,18 @@ export function PackOpeningStage({
 
   const handleRevealAll = () => {
     if (!activeResult) return;
-    const best = getMaxRarityCard(activeResult.drawnCards);
+    const best = getMaxRarityCard(displayedCards);
     if (best) {
       const meta = RARITY_METADATA[best.definition.rarity];
       if (meta.order >= 5) {
         triggerHighRarityJuice(meta.color);
       }
     }
-    setRevealedIndices(activeResult.drawnCards.map((_, i) => i));
+    setRevealedIndices(displayedCards.map((_, i) => i));
     onPackComplete?.(activeResult);
   };
 
   const handleResetToReady = () => {
-    if (edgePeekTimerRef.current !== null) {
-      window.clearTimeout(edgePeekTimerRef.current);
-      edgePeekTimerRef.current = null;
-    }
     setActiveResult(null);
     setRevealedIndices([]);
     setErrorMessage(null);
@@ -230,15 +218,14 @@ export function PackOpeningStage({
 
   const selectedConfig = BOOSTER_CONFIGS[selectedTier];
   const canAffordSelected = state.shards >= selectedConfig.costShards;
-  const maxRarityCard = activeResult ? getMaxRarityCard(activeResult.drawnCards) : null;
-  const maxRarityMeta = maxRarityCard
-    ? RARITY_METADATA[maxRarityCard.definition.rarity]
-    : null;
 
   const allRevealed =
-    activeResult !== null && revealedIndices.length >= activeResult.drawnCards.length;
+    activeResult !== null && revealedIndices.length >= displayedCards.length;
   const newCardsCount = activeResult
     ? activeResult.drawnCards.filter((c) => c.isNew).length
+    : 0;
+  const hiddenExtraCount = activeResult
+    ? Math.max(0, activeResult.drawnCards.length - displayedCards.length)
     : 0;
 
   return (
@@ -296,25 +283,6 @@ export function PackOpeningStage({
           >
             SFX: {muted ? 'OFF' : 'ON'}
           </button>
-
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              fontSize: 11,
-              cursor: 'pointer',
-              color: effectiveInstant ? 'var(--px-accent-gold)' : 'var(--px-text-secondary)',
-            }}
-          >
-            <input
-              type="checkbox"
-              checked={localInstantMode}
-              disabled={state.automationSettings.instantMode}
-              onChange={(e) => setLocalInstantMode(e.target.checked)}
-            />
-            Mode instantané {state.automationSettings.instantMode ? '(Auto)' : ''}
-          </label>
         </div>
       </div>
 
@@ -376,100 +344,33 @@ export function PackOpeningStage({
             boosterId={selectedTier}
             onOpened={handlePackSliced}
             disabled={!canAffordSelected}
-            instantMode={effectiveInstant}
           />
         </div>
       )}
 
-      {/* PHASE 2 : APERÇU INTERACTIF DE LA TRANCHE (EDGE PEEK) */}
-      {phase === 'edge_peek' && activeResult && maxRarityMeta && (
-        <div
-          onPointerDown={handleEdgePointerDown}
-          onPointerUp={handleEdgePointerUp}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              handleSkipEdgePeek();
-            }
-          }}
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 18,
-            padding: '24px 12px',
-            cursor: 'pointer',
-            touchAction: 'none',
-          }}
-        >
-          <div
-            style={{
-              fontFamily: 'var(--px-font-title)',
-              fontSize: 11,
-              color: maxRarityMeta.color,
-              textAlign: 'center',
-            }}
-          >
-            APERÇU DE LA TRANCHE — GLISSER VERS LE HAUT
-          </div>
-
-          {/* Pile étagée de tranches pixelisées */}
-          <div
-            className="px-edge-stack px-edge-glow"
-            style={
-              {
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 5,
-                padding: 10,
-                backgroundColor: '#0f172a',
-                border: '4px solid #000000',
-                '--px-edge-color': maxRarityMeta.color,
-                '--px-edge-secondary': maxRarityMeta.secondaryColor ?? maxRarityMeta.color,
-              } as CSSProperties
-            }
-          >
-            {activeResult.drawnCards.map((card, idx) => (
-              <div
-                key={`edge-${idx}`}
-                style={{
-                  width: 224,
-                  height: 11,
-                  marginLeft: idx * 5,
-                  backgroundColor: card.edgePeekColor,
-                  border: '2px solid #000000',
-                  boxShadow: 'inset 0 2px 0 #ffffff44',
-                }}
-              />
-            ))}
-          </div>
-
-          <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-            Lueur détectée :{' '}
-            <strong style={{ color: maxRarityMeta.color }}>
-              {maxRarityMeta.isSecret && !state.discoveredRarities.includes(maxRarityMeta.id)
-                ? '??? (SIGNAL INCONNU)'
-                : maxRarityMeta.label.toUpperCase()}
-            </strong>
-          </div>
-
-          <button type="button" className="px-btn px-btn--primary" onClick={handleSkipEdgePeek}>
-            Tirer les cartes
-          </button>
-        </div>
-      )}
-
-      {/* PHASE 3 : RÉVÉLATION DES CARTES */}
+      {/* PHASE 2 : RÉVÉLATION DES CARTES (8 CARTES MAX AFFICHÉES) */}
       {phase === 'revealing' && activeResult && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {hiddenExtraCount > 0 && (
+            <div
+              className="pixel-inset"
+              style={{
+                padding: '6px 10px',
+                fontSize: 11,
+                color: 'var(--px-text-secondary)',
+                textAlign: 'center',
+              }}
+            >
+              Affichage des <strong style={{ color: 'var(--px-accent-gold)' }}>8 meilleures cartes</strong> sur{' '}
+              <strong>{activeResult.drawnCards.length}</strong> tirées (+{hiddenExtraCount} cartes ajoutées à l’album / recyclées).
+            </div>
+          )}
+
           <CardFlipper
-            cards={activeResult.drawnCards}
+            cards={displayedCards}
             revealedIndices={revealedIndices}
             onRevealCard={handleRevealCard}
             onRevealAll={handleRevealAll}
-            instantMode={effectiveInstant}
           />
 
           {allRevealed && (
@@ -492,7 +393,7 @@ export function PackOpeningStage({
                 <span>
                   Éclats gagnés :{' '}
                   <strong style={{ color: 'var(--px-accent-gold)' }}>
-                    +{activeResult.totalShardsEarned}
+                    +{formatNumber(activeResult.totalShardsEarned)}
                   </strong>
                 </span>
               </div>

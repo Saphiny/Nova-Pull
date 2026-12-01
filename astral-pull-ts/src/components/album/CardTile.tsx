@@ -1,4 +1,4 @@
-import { BOOSTER_CONFIGS } from '../../config/balance';
+import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS } from '../../config/balance';
 import { RARITY_METADATA, type CardCollectionEntry, type CardDefinition } from '../../types/game';
 import { formatNumber } from '../ui/HeaderHud';
 
@@ -179,9 +179,12 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
       type="button"
       onClick={() => discovered && onSelect(card)}
       disabled={!discovered}
-      className={`pixel-box-alt ${rarityFrameClass}`}
+      className={`pixel-box-alt album-card-tile ${rarityFrameClass}`}
       style={{
         padding: 12,
+        minWidth: 0,
+        maxWidth: '100%',
+        overflow: 'hidden',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'stretch',
@@ -192,7 +195,7 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
         opacity: discovered ? 1 : 0.72,
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, minWidth: 0 }}>
         <span
           className="pixel-badge"
           style={{
@@ -201,7 +204,7 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
         >
           {discovered ? rarityMeta.label : '???'}
         </span>
-        <span style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>
+        <span style={{ fontSize: 10, color: 'var(--px-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {tierName.replace('Booster ', '')}
         </span>
       </div>
@@ -219,7 +222,7 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
         <PixelCardArtwork card={card} discovered={discovered} size={76} />
       </div>
 
-      <div style={{ fontSize: 12, fontWeight: 700, color: discovered ? 'var(--px-text-primary)' : 'var(--px-text-muted)' }}>
+      <div style={{ fontSize: 12, fontWeight: 700, wordBreak: 'break-word', color: discovered ? 'var(--px-text-primary)' : 'var(--px-text-muted)' }}>
         {discovered ? card.name : 'Carte Inconnue'}
       </div>
 
@@ -243,7 +246,9 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
       </div>
 
       <div style={{ fontSize: 11, color: discovered ? 'var(--px-accent-green)' : 'var(--px-text-muted)' }}>
-        {discovered ? `+${formatNumber(card.baseShardValue)} ◆/s base` : 'Non découverte'}
+        {discovered
+          ? `+${formatNumber(card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)} ◆/s base`
+          : 'Non découverte'}
       </div>
     </button>
   );

@@ -8,7 +8,7 @@ import type { BoosterTierId } from '../../types/game';
 import { formatNumber } from './HeaderHud';
 
 export function AutomationPanel() {
-  const { state, actions, setAutomationTarget, setAutomationInstantMode } = useGameStore();
+  const { state, actions, setAutomationTarget } = useGameStore();
   const autoLevel = state.upgrades['auto_opener'] ?? 0;
   const isUnlocked = state.automationSettings.unlocked || autoLevel > 0;
   const [muteFastAuto, setMuteFastAuto] = useState<boolean>(() => isMuteDuringFastAuto());
@@ -20,7 +20,6 @@ export function AutomationPanel() {
   const selectedValue: BoosterTierId | 'auto' = state.automationSettings.autoTargetBest
     ? 'auto'
     : state.automationSettings.targetBoosterId;
-  const fastMode = state.automationSettings.instantMode;
 
   const effectiveIntervalMs =
     autoLevel > 0
@@ -103,7 +102,7 @@ export function AutomationPanel() {
           </button>
         </div>
 
-        {/* Sélecteur de palier cible & Mode rapide */}
+        {/* Sélecteur de palier cible & Silence Auto */}
         <div className="pixel-box-alt" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--px-text-primary)' }}>
             PARAMÈTRES DE TIRAGE
@@ -144,35 +143,9 @@ export function AutomationPanel() {
             }}
           >
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700 }}>Mode Rapide (Instantané)</div>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>Silence en Auto-Ouverture</div>
               <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-                Ignore l’animation d’ouverture en mode auto.
-              </div>
-            </div>
-            <button
-              type="button"
-              className={`pixel-btn pixel-btn-sm ${fastMode ? 'pixel-btn-primary' : ''}`}
-              disabled={!isUnlocked}
-              onClick={() => setAutomationInstantMode(!fastMode)}
-            >
-              {fastMode ? 'ON' : 'OFF'}
-            </button>
-          </div>
-
-          <div
-            className="pixel-inset"
-            style={{
-              padding: 10,
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 10,
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 12, fontWeight: 700 }}>Silence en Auto-Ouverture Rapide</div>
-              <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-                Coupe automatiquement les bruitages pendant le mode rapide.
+                Coupe automatiquement les bruitages des tirages automatiques.
               </div>
             </div>
             <button

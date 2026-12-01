@@ -261,7 +261,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [commitState]);
 
   // Boucle d'automatisation (auto-achat et auto-ouverture de boosters)
-  const { unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, instantMode } =
+  const { unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest } =
     state.automationSettings;
   useEffect(() => {
     if (!unlocked || !enabled) return;
@@ -274,7 +274,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const outcome = openBoosterAndApply(current, effectiveTarget, true);
       if (outcome) {
         commitState(outcome.nextState, true);
-        if (!shouldSilenceAutoOpen(instantMode) && outcome.result.totalShardsEarned > 0) {
+        if (!shouldSilenceAutoOpen(true) && outcome.result.totalShardsEarned > 0) {
           playShardGain(outcome.result.drawnCards.some((c) => c.isCappedDuplicate));
         }
       }
@@ -283,7 +283,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return () => {
       window.clearInterval(autoId);
     };
-  }, [unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, instantMode, commitState]);
+  }, [unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, commitState]);
 
   const actions = useMemo<GameActions>(
     () => ({

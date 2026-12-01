@@ -6,6 +6,8 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { RARITY_METADATA, type DrawnCard } from '../../types/game';
+import { ECONOMY_CONSTANTS } from '../../config/balance';
+import { formatNumber } from '../ui/HeaderHud';
 import { AnticipationAura } from './AnticipationAura';
 import { CardBackArtworkSvg, CardIllustrationSvg } from './PixelArtSprites';
 import { playAnticipation, playCardFlip, playShardGain } from '../../audio/soundEngine';
@@ -510,7 +512,7 @@ export function CardFlipper({
 
                           {card.shardsEarned === 0 && !card.isCappedDuplicate && (
                             <div style={{ fontSize: 10, color: '#94a3b8', textAlign: 'right' }}>
-                              +{card.definition.baseShardValue} Éclat/s
+                              +{formatNumber(card.definition.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)} Éclat/s
                             </div>
                           )}
                         </div>

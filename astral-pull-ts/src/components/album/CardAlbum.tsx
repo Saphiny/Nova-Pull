@@ -84,7 +84,18 @@ export function CardAlbum() {
   }, [visibleCatalogCards, tierFilter, rarityFilter, discoveryFilter, sortBy, state.collection]);
 
   return (
-    <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <section
+      className="pixel-box album-section"
+      style={{
+        padding: 16,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 16,
+        minWidth: 0,
+        maxWidth: '100%',
+        overflowX: 'hidden',
+      }}
+    >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <h2 style={{ fontSize: 14, color: 'var(--px-accent-primary)' }}>ALBUM COSMIQUE</h2>
         <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)', fontSize: 12 }}>

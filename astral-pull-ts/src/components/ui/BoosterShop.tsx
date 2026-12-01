@@ -9,7 +9,7 @@ interface BoosterShopProps {
   onPackOpened: (result: PackOpenResult) => void;
 }
 
-type PullQuantity = 1 | 5 | 10;
+type PullQuantity = 1 | 5 | 10 | 30;
 
 function PixelPackIcon({ color }: { color: string }) {
   return (
@@ -106,7 +106,7 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
         {/* Sélecteur de quantité d'ouverture */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span className="shop-qty-label" style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>TIRAGE :</span>
-          {([1, 5, 10] as PullQuantity[]).map((qty) => (
+          {([1, 5, 10, 30] as PullQuantity[]).map((qty) => (
             <button
               key={qty}
               type="button"
