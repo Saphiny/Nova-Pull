@@ -1,0 +1,169 @@
+import { useState } from 'react';
+import { useGameStore } from '../../store/gameState';
+import { formatNumber } from './HeaderHud';
+
+interface SettingsModalProps {
+  onClose: () => void;
+}
+
+export function SettingsModal({ onClose }: SettingsModalProps) {
+  const { state, actions } = useGameStore();
+  const [exportText, setExportText] = useState<string>('');
+  const [importText, setImportText] = useState<string>('');
+  const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const handleExport = () => {
+    const raw = actions.exportSave();
+    setExportText(raw);
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(raw).catch(() => {});
+    }
+    setFeedback({ type: 'ok', msg: 'Sauvegarde exportée (et copiée si autorisé).' });
+  };
+
+  const handleImport = () => {
+    if (!importText.trim()) {
+      setFeedback({ type: 'err', msg: 'Collez un JSON de sauvegarde valide.' });
+      return;
+    }
+    const ok = actions.importSave(importText.trim());
+    if (ok) {
+      setFeedback({ type: 'ok', msg: 'Sauvegarde importée avec succès !' });
+      setImportText('');
+    } else {
+      setFeedback({ type: 'err', msg: 'Échec : format de sauvegarde invalide.' });
+    }
+  };
+
+  const handleReset = () => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
+    actions.resetSave();
+    setConfirmReset(false);
+    setFeedback({ type: 'ok', msg: 'Sauvegarde réinitialisée.' });
+  };
+
+  return (
+    <div className="pixel-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
+      <div
+        className="pixel-box pixel-modal"
+        style={{ display: 'flex', flexDirection: 'column', gap: 16 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ fontSize: 14, color: 'var(--px-accent-primary)' }}>PARAMÈTRES & SAUVEGARDE</h2>
+          <button type="button" className="pixel-btn pixel-btn-sm" onClick={onClose}>
+            ✕ Fermer
+          </button>
+        </div>
+
+        {/* Statistiques */}
+        <div
+          className="pixel-inset"
+          style={{
+            padding: 12,
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 10,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>BOOSTERS OUVERTS</div>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{formatNumber(state.stats.totalBoostersOpened)}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>CARTES TIRÉES</div>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>{formatNumber(state.stats.totalCardsDrawn)}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>ÉCLATS CUMULÉS</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
+              ◆ {formatNumber(state.lifetimeShards)}
+            </div>
+          </div>
+        </div>
+
+        {feedback && (
+          <div
+            className="pixel-inset"
+            style={{
+              padding: 10,
+              borderColor: feedback.type === 'ok' ? 'var(--px-accent-green)' : 'var(--px-accent-red)',
+              color: feedback.type === 'ok' ? 'var(--px-accent-green)' : 'var(--px-accent-red)',
+              fontSize: 12,
+            }}
+          >
+            {feedback.msg}
+          </div>
+        )}
+
+        {/* Export */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12, fontWeight: 700 }}>Exporter la sauvegarde</span>
+            <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-primary" onClick={handleExport}>
+              Générer JSON
+            </button>
+          </div>
+          {exportText && (
+            <textarea
+              className="pixel-textarea"
+              rows={3}
+              readOnly
+              value={exportText}
+              onClick={(e) => (e.target as HTMLTextAreaElement).select()}
+            />
+          )}
+        </div>
+
+        {/* Import */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <span style={{ fontSize: 12, fontWeight: 700 }}>Importer une sauvegarde</span>
+          <textarea
+            className="pixel-textarea"
+            rows={3}
+            placeholder="Collez ici votre JSON de sauvegarde..."
+            value={importText}
+            onChange={(e) => setImportText(e.target.value)}
+          />
+          <div>
+            <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-green" onClick={handleImport}>
+              Importer
+            </button>
+          </div>
+        </div>
+
+        {/* Réinitialisation */}
+        <div
+          className="pixel-inset"
+          style={{
+            padding: 12,
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 10,
+            borderColor: 'var(--px-accent-red)',
+          }}
+        >
+          <span style={{ fontSize: 12, color: 'var(--px-text-secondary)' }}>
+            Zone dangereuse : effacer toute progression locale.
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {confirmReset && (
+              <button type="button" className="pixel-btn pixel-btn-sm" onClick={() => setConfirmReset(false)}>
+                Annuler
+              </button>
+            )}
+            <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-danger" onClick={handleReset}>
+              {confirmReset ? 'Confirmer RAZ' : 'Réinitialiser'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
