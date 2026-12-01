@@ -7,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { BOOSTER_CONFIGS } from '../../config/balance';
+import { isBoosterVisible } from '../../engine/boosterEngine';
 import { useGameStore } from '../../store/gameState';
 import {
   RARITY_METADATA,
@@ -17,7 +18,11 @@ import {
 import '../../styles/effects.css';
 import { BoosterPack } from './BoosterPack';
 import { CardFlipper } from './CardFlipper';
-import { isRetroAudioMuted, setRetroAudioMuted } from './retroAudio';
+import {
+  isMuted as isSoundMuted,
+  setMuted as setSoundMuted,
+  subscribeMuteChange,
+} from '../../audio/soundEngine';
 
 export interface PackOpeningStageProps {
   initialBoosterId?: BoosterTierId;
@@ -64,7 +69,7 @@ export function PackOpeningStage({
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [localInstantMode, setLocalInstantMode] = useState<boolean>(false);
-  const [muted, setMuted] = useState<boolean>(() => isRetroAudioMuted());
+  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
   const [flashColor, setFlashColor] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
@@ -75,20 +80,13 @@ export function PackOpeningStage({
   const effectiveInstant = state.automationSettings.instantMode || localInstantMode;
 
   const visibleTiers = useMemo(() => {
-    return ALL_TIER_IDS.filter((tierId) => {
-      if (state.unlockedTiers.includes(tierId)) return true;
-      const cond = BOOSTER_CONFIGS[tierId].unlockCondition;
-      const hasUpgrade = !cond.requiredUpgradeId || (state.upgrades[cond.requiredUpgradeId] ?? 0) > 0;
-      return (
-        state.lifetimeShards >= cond.minLifetimeShards &&
-        state.prestige.ascensionCount >= cond.minAscensions &&
-        hasUpgrade
-      );
-    });
-  }, [state.unlockedTiers, state.lifetimeShards, state.prestige.ascensionCount, state.upgrades]);
+    return ALL_TIER_IDS.filter((tierId) => isBoosterVisible(state, tierId));
+  }, [state]);
 
   useEffect(() => {
+    const unsub = subscribeMuteChange(setMuted);
     return () => {
+      unsub();
       if (edgePeekTimerRef.current !== null) {
         window.clearTimeout(edgePeekTimerRef.current);
       }
@@ -226,7 +224,7 @@ export function PackOpeningStage({
   const toggleMute = () => {
     const next = !muted;
     setMuted(next);
-    setRetroAudioMuted(next);
+    setSoundMuted(next);
   };
 
   const selectedConfig = BOOSTER_CONFIGS[selectedTier];

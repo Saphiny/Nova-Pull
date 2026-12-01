@@ -8,7 +8,7 @@ import {
 import { RARITY_METADATA, type DrawnCard } from '../../types/game';
 import { AnticipationAura } from './AnticipationAura';
 import { CardBackArtworkSvg, CardIllustrationSvg } from './PixelArtSprites';
-import { playAnticipation, playCardFlip } from './retroAudio';
+import { playAnticipation, playCardFlip, playShardGain } from '../../audio/soundEngine';
 
 export interface CardFlipperProps {
   cards: DrawnCard[];
@@ -113,7 +113,10 @@ export function CardFlipper({
 
   const completeReveal = (index: number, card: DrawnCard) => {
     const meta = RARITY_METADATA[card.definition.rarity];
-    playCardFlip(meta.order, card.isNew);
+    playCardFlip(card.definition.rarity, card.isNew);
+    if (card.shardsEarned > 0) {
+      playShardGain(card.isCappedDuplicate);
+    }
     if (card.isNew || meta.order >= 5) {
       spawnCardConfetti(index, meta.color, meta.secondaryColor);
     }
@@ -182,7 +185,22 @@ export function CardFlipper({
                 chargeTimerRef.current = null;
               }
               setChargingIndex(null);
-              playCardFlip(3, false);
+              const unrevealed = cards.filter((_, idx) => !revealedSet.has(idx));
+              const bestUnrevealed = unrevealed.reduce<DrawnCard | null>((best, cur) => {
+                if (!best) return cur;
+                return RARITY_METADATA[cur.definition.rarity].order >
+                  RARITY_METADATA[best.definition.rarity].order
+                  ? cur
+                  : best;
+              }, null);
+              if (bestUnrevealed) {
+                playCardFlip(bestUnrevealed.definition.rarity, unrevealed.some((c) => c.isNew));
+              } else {
+                playCardFlip('rare', false);
+              }
+              if (unrevealed.some((c) => c.shardsEarned > 0)) {
+                playShardGain(unrevealed.some((c) => c.isCappedDuplicate));
+              }
               onRevealAll();
             }}
           >

@@ -27,20 +27,20 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: astral-pull/package-lock.json
+          cache-dependency-path: astral-pull-ts/package-lock.json
 
       - name: Install dependencies
-        working-directory: astral-pull
+        working-directory: astral-pull-ts
         run: npm ci
 
       - name: Build for GitHub Pages
-        working-directory: astral-pull
-        run: npx vite build --base=/Nova-Pull/
+        working-directory: astral-pull-ts
+        run: npx tsc -b && npx vite build --base=/Nova-Pull/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: astral-pull/dist
+          path: astral-pull-ts/dist
 
   deploy:
     environment:

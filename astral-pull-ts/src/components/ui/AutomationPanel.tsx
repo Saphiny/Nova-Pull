@@ -1,33 +1,42 @@
 import { useState } from 'react';
-import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS } from '../../config/balance';
+import { BOOSTER_CONFIGS } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
+import { calculateAutoIntervalMs } from '../../engine/economyEngine';
+import { isMuteDuringFastAuto, setMuteDuringFastAuto } from '../../audio/soundEngine';
 import { useGameStore } from '../../store/gameState';
 import type { BoosterTierId } from '../../types/game';
 import { formatNumber } from './HeaderHud';
 
 export function AutomationPanel() {
-  const { state, actions } = useGameStore();
+  const { state, actions, setAutomationTarget, setAutomationInstantMode } = useGameStore();
   const autoLevel = state.upgrades['auto_opener'] ?? 0;
   const isUnlocked = state.automationSettings.unlocked || autoLevel > 0;
+  const [muteFastAuto, setMuteFastAuto] = useState<boolean>(() => isMuteDuringFastAuto());
 
   const visibleBoosters = Object.values(BOOSTER_CONFIGS)
     .filter((cfg) => isBoosterVisible(state, cfg.id))
     .sort((a, b) => a.tierIndex - b.tierIndex);
 
-  const [selectedTier, setSelectedTier] = useState<BoosterTierId>(
-    state.automationSettings.targetBoosterId
-  );
-  const [fastMode, setFastMode] = useState<boolean>(state.automationSettings.instantMode);
+  const selectedValue: BoosterTierId | 'auto' = state.automationSettings.autoTargetBest
+    ? 'auto'
+    : state.automationSettings.targetBoosterId;
+  const fastMode = state.automationSettings.instantMode;
 
   const effectiveIntervalMs =
     autoLevel > 0
-      ? Math.max(
-          ECONOMY_CONSTANTS.MIN_AUTO_INTERVAL_MS,
-          ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS - autoLevel * 400
-        )
+      ? calculateAutoIntervalMs(autoLevel)
       : state.automationSettings.intervalMs;
 
-  const targetCfg = BOOSTER_CONFIGS[selectedTier] ?? visibleBoosters[0];
+  const targetCfg =
+    selectedValue === 'auto'
+      ? visibleBoosters[visibleBoosters.length - 1]
+      : (BOOSTER_CONFIGS[selectedValue] ?? visibleBoosters[0]);
+
+  const handleToggleMuteFastAuto = () => {
+    const next = !muteFastAuto;
+    setMuteFastAuto(next);
+    setMuteDuringFastAuto(next);
+  };
 
   return (
     <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -105,9 +114,10 @@ export function AutomationPanel() {
             <select
               className="pixel-select"
               disabled={!isUnlocked}
-              value={selectedTier}
-              onChange={(e) => setSelectedTier(e.target.value as BoosterTierId)}
+              value={selectedValue}
+              onChange={(e) => setAutomationTarget(e.target.value as BoosterTierId | 'auto')}
             >
+              <option value="auto">Meilleur palier achetable (Auto)</option>
               {visibleBoosters.map((cfg) => (
                 <option key={cfg.id} value={cfg.id}>
                   {cfg.name} (◆ {formatNumber(cfg.costShards)})
@@ -118,7 +128,8 @@ export function AutomationPanel() {
 
           {targetCfg && (
             <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-              Coût par cycle : <strong style={{ color: 'var(--px-accent-gold)' }}>◆ {formatNumber(targetCfg.costShards)}</strong> ({targetCfg.cardCount} cartes)
+              {selectedValue === 'auto' ? 'Cible max actuelle' : 'Coût par cycle'} :{' '}
+              <strong style={{ color: 'var(--px-accent-gold)' }}>◆ {formatNumber(targetCfg.costShards)}</strong> ({targetCfg.cardCount} cartes)
             </div>
           )}
 
@@ -142,9 +153,34 @@ export function AutomationPanel() {
               type="button"
               className={`pixel-btn pixel-btn-sm ${fastMode ? 'pixel-btn-primary' : ''}`}
               disabled={!isUnlocked}
-              onClick={() => setFastMode((prev) => !prev)}
+              onClick={() => setAutomationInstantMode(!fastMode)}
             >
               {fastMode ? 'ON' : 'OFF'}
+            </button>
+          </div>
+
+          <div
+            className="pixel-inset"
+            style={{
+              padding: 10,
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700 }}>Silence en Auto-Ouverture Rapide</div>
+              <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
+                Coupe automatiquement les bruitages pendant le mode rapide.
+              </div>
+            </div>
+            <button
+              type="button"
+              className={`pixel-btn pixel-btn-sm ${muteFastAuto ? 'pixel-btn-primary' : ''}`}
+              onClick={handleToggleMuteFastAuto}
+            >
+              {muteFastAuto ? 'ON' : 'OFF'}
             </button>
           </div>
         </div>

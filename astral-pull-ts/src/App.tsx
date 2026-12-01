@@ -8,9 +8,12 @@ import { SettingsModal } from './components/ui/SettingsModal';
 import { CardAlbum } from './components/album/CardAlbum';
 import { PackOpeningStage } from './components/pack/PackOpeningStage';
 import { BOOSTER_CONFIGS } from './config/balance';
-import { RARITY_METADATA, type PackOpenResult } from './types/game';
-
-const MUTE_STORAGE_KEY = 'astral_pull_ui_muted';
+import type { PackOpenResult } from './types/game';
+import {
+  isMuted as isSoundMuted,
+  setMuted as setSoundMuted,
+  subscribeMuteChange,
+} from './audio/soundEngine';
 
 function PackResultModal({
   result,
@@ -36,7 +39,7 @@ function PackResultModal({
     <div className="pixel-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
       <div
         className="pixel-box pixel-modal"
-        style={{ maxWidth: 760, display: 'flex', flexDirection: 'column', gap: 16 }}
+        style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 16 }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -62,40 +65,10 @@ function PackResultModal({
           </div>
         </div>
 
-        <PackOpeningStage />
-
-        <div className="pixel-inset" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
-            <span style={{ color: 'var(--px-text-secondary)' }}>
-              Cartes tirées ({result.drawnCards.length})
-            </span>
-            {result.totalShardsEarned > 0 && (
-              <span style={{ color: 'var(--px-accent-gold)', fontWeight: 700 }}>
-                +{formatNumber(result.totalShardsEarned)} ◆ (doublons)
-              </span>
-            )}
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {result.drawnCards.map((drawn, idx) => {
-              const meta = RARITY_METADATA[drawn.definition.rarity];
-              return (
-                <div
-                  key={`${drawn.definition.id}-${idx}`}
-                  className="pixel-box-alt"
-                  style={{ padding: '6px 10px', fontSize: 11, borderColor: meta.color }}
-                >
-                  <span style={{ color: meta.color, fontWeight: 700 }}>
-                    [{meta.label}]
-                  </span>{' '}
-                  <span>{drawn.definition.name}</span>
-                  {drawn.isNew && (
-                    <span style={{ color: 'var(--px-accent-gold)', marginLeft: 6 }}>NEW!</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <PackOpeningStage
+          initialBoosterId={result.boosterId}
+          externalPackResult={result}
+        />
       </div>
     </div>
   );
@@ -105,24 +78,16 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('shop');
   const [activePackResult, setActivePackResult] = useState<PackOpenResult | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [muted, setMuted] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(MUTE_STORAGE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
+
+  useEffect(() => {
+    return subscribeMuteChange(setMutedState);
+  }, []);
 
   const handleToggleMute = () => {
-    setMuted((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(MUTE_STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // Ignorer si localStorage indisponible
-      }
-      return next;
-    });
+    const next = !muted;
+    setMutedState(next);
+    setSoundMuted(next);
   };
 
   useEffect(() => {

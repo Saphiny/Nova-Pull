@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import { BOOSTER_CONFIGS } from '../../config/balance';
 import type { BoosterTierId } from '../../types/game';
 import { BoosterBodySvg, BoosterTopSvg } from './PixelArtSprites';
-import { playPackTear, playSliceTick } from './retroAudio';
+import { playPackSlice, playSliceTick } from '../../audio/soundEngine';
 
 export interface BoosterPackProps {
   boosterId: BoosterTierId;
@@ -88,7 +88,7 @@ export function BoosterPack({
     setBladeX(null);
     setSliceProgress(100);
     spawnSparks(96, 34, 16);
-    playPackTear();
+    playPackSlice();
 
     if (instantMode) {
       onOpened();

@@ -33,6 +33,12 @@ import {
   calculateShardsPerSecond,
 } from '../engine/economyEngine';
 import { applyAscension, calculatePendingAscensionPoints } from '../engine/prestigeEngine';
+import {
+  playAscension,
+  playShardGain,
+  playUpgrade,
+  shouldSilenceAutoOpen,
+} from '../audio/soundEngine';
 
 export interface GameStoreContextValue {
   state: GameState;
@@ -42,6 +48,7 @@ export interface GameStoreContextValue {
   actions: GameActions;
   buyMultipleBoosters: (boosterId: BoosterTierId, count: number) => PackOpenResult[];
   setAutomationTarget: (target: BoosterTierId | 'auto') => void;
+  setAutomationInstantMode: (instantMode: boolean) => void;
   exportSaveUrl: () => string;
   downloadSaveFile: () => void;
 }
@@ -88,6 +95,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const nextState = buyUpgradeInState(stateRef.current, upgradeId);
       if (!nextState) return false;
       commitState(nextState, true);
+      playUpgrade();
       return true;
     },
     [commitState]
@@ -97,6 +105,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const nextState = applyAscension(stateRef.current);
     if (!nextState) return false;
     commitState(nextState, true);
+    playAscension();
     return true;
   }, [commitState]);
 
@@ -127,6 +136,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
           ...current.automationSettings,
           autoTargetBest: target === 'auto',
           targetBoosterId: target === 'auto' ? current.automationSettings.targetBoosterId : target,
+        },
+      };
+      commitState(nextState, true);
+    },
+    [commitState]
+  );
+
+  const setAutomationInstantMode = useCallback(
+    (instantMode: boolean): void => {
+      const current = stateRef.current;
+      const nextState: GameState = {
+        ...current,
+        automationSettings: {
+          ...current.automationSettings,
+          instantMode,
         },
       };
       commitState(nextState, true);
@@ -237,7 +261,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [commitState]);
 
   // Boucle d'automatisation (auto-achat et auto-ouverture de boosters)
-  const { unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest } =
+  const { unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, instantMode } =
     state.automationSettings;
   useEffect(() => {
     if (!unlocked || !enabled) return;
@@ -250,13 +274,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
       const outcome = openBoosterAndApply(current, effectiveTarget, true);
       if (outcome) {
         commitState(outcome.nextState, true);
+        if (!shouldSilenceAutoOpen(instantMode) && outcome.result.totalShardsEarned > 0) {
+          playShardGain(outcome.result.drawnCards.some((c) => c.isCappedDuplicate));
+        }
       }
     }, Math.max(100, intervalMs));
 
     return () => {
       window.clearInterval(autoId);
     };
-  }, [unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, commitState]);
+  }, [unlocked, enabled, intervalMs, targetBoosterId, autoTargetBest, instantMode, commitState]);
 
   const actions = useMemo<GameActions>(
     () => ({
@@ -292,6 +319,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       actions,
       buyMultipleBoosters,
       setAutomationTarget,
+      setAutomationInstantMode,
       exportSaveUrl,
       downloadSaveFile,
     }),
@@ -303,6 +331,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       actions,
       buyMultipleBoosters,
       setAutomationTarget,
+      setAutomationInstantMode,
       exportSaveUrl,
       downloadSaveFile,
     ]
