@@ -93,7 +93,14 @@ export function HeaderHud({
             <rect x="7" y="7" width="2" height="2" fill="#ffffff" />
           </svg>
           <div>
-            <h1 className="hud-title" style={{ fontSize: 16, color: 'var(--px-accent-gold)' }}>ASTRAL PULL</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <h1 className="hud-title" style={{ fontSize: 16, color: 'var(--px-accent-gold)' }}>ASTRAL PULL</h1>
+              {(state.cosmicAscensionCount ?? 0) > 0 && (
+                <span className="pixel-badge" style={{ color: '#e879f9', fontSize: 9 }}>
+                  ✦ Cosmique {state.cosmicAscensionCount}
+                </span>
+              )}
+            </div>
             <div className="hud-subtitle" style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
               Collectionneur de Boosters Cosmiques
             </div>

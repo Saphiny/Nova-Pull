@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
 import { getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
-import { calculateGlobalPrestigeMultiplier } from '../../engine/prestigeEngine';
+import {
+  calculateGlobalPrestigeMultiplier,
+  getPrestigeMaxedProgress,
+} from '../../engine/prestigeEngine';
 import { useGameStore } from '../../store/gameState';
 import type { UpgradeNode } from '../../types/game';
 import { formatNumber } from './HeaderHud';
@@ -169,8 +172,9 @@ function formatPrestigeEffect(node: UpgradeNode, level: number): string {
 }
 
 export function PrestigeTree() {
-  const { state, pendingAscensionPoints, actions } = useGameStore();
+  const { state, pendingAscensionPoints, actions, triggerCosmicAscension } = useGameStore();
   const [confirmAscend, setConfirmAscend] = useState(false);
+  const [confirmCosmic, setConfirmCosmic] = useState(false);
   const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   const holdTimerRef = useRef<number | null>(null);
@@ -186,6 +190,7 @@ export function PrestigeTree() {
 
   const prestigeNodes = UPGRADE_NODES.filter((n) => n.currency === 'ascensionPoints');
   const nodeById = Object.fromEntries(prestigeNodes.map((n) => [n.id, n]));
+  const prestigeProgress = getPrestigeMaxedProgress(state);
 
   const projectedTotalPP = state.prestige.totalAscensionPointsEarned + pendingAscensionPoints;
   const projectedMult = calculateGlobalPrestigeMultiplier(projectedTotalPP);
@@ -198,6 +203,16 @@ export function PrestigeTree() {
     }
     actions.triggerAscension();
     setConfirmAscend(false);
+  };
+
+  const handleCosmicAscend = () => {
+    if (!prestigeProgress.allMaxed) return;
+    if (!confirmCosmic) {
+      setConfirmCosmic(true);
+      return;
+    }
+    triggerCosmicAscension();
+    setConfirmCosmic(false);
   };
 
   const handleNodePointerEnter = (id: string, e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -466,6 +481,53 @@ export function PrestigeTree() {
             </div>
           );
         })()}
+      </section>
+
+      {/* Ascension Cosmique (au-dessus du Prestige, débloquée quand tout le Prestige est au max) */}
+      <section
+        className="pixel-box"
+        style={{
+          padding: 12,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          borderColor: prestigeProgress.allMaxed ? '#e879f9' : '#000000',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <div>
+            <h3 style={{ fontSize: 12, color: '#e879f9' }}>
+              ✦ ASCENSION COSMIQUE {(state.cosmicAscensionCount ?? 0) > 0 ? `(Niv. ${state.cosmicAscensionCount})` : ''}
+            </h3>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', marginTop: 2 }}>
+              Complétez 100 % de l’Arbre de Prestige ({prestigeProgress.maxed}/{prestigeProgress.total}) pour repartir de zéro avec des raretés de 1★ à 5★ sur toutes les cartes.
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+            {confirmCosmic && (
+              <button
+                type="button"
+                className="pixel-btn pixel-btn-sm"
+                onClick={() => setConfirmCosmic(false)}
+              >
+                Annuler
+              </button>
+            )}
+            <button
+              type="button"
+              className={`pixel-btn pixel-btn-sm ${prestigeProgress.allMaxed ? 'pixel-btn-gold' : ''}`}
+              disabled={!prestigeProgress.allMaxed}
+              onClick={handleCosmicAscend}
+            >
+              {confirmCosmic
+                ? 'Confirmer (Remise à 0 + Cartes 1★-5★)'
+                : prestigeProgress.allMaxed
+                  ? '✦ Ascension Cosmique'
+                  : `Verrouillé (${prestigeProgress.maxed}/${prestigeProgress.total})`}
+            </button>
+          </div>
+        </div>
       </section>
     </div>
   );

@@ -4,6 +4,7 @@ import {
   BASE_CLICKS_BY_TIER,
   BOOSTER_ORDER,
   ECONOMY_CONSTANTS,
+  STAR_METADATA,
   UPGRADE_NODES,
 } from '../config/balance';
 import { CARD_CATALOG, getCardsByBoosterTier } from '../data/cards';
@@ -267,10 +268,14 @@ export function getShardMultiplier(state: GameState): number {
   const setMult = calculateSetCompletionBonus(state).multiplier;
   const achievementMult = getAchievementBonusMultiplier(state);
 
+  const cosmicCount = state.cosmicAscensionCount ?? 0;
+  const cosmicMult = 1 + cosmicCount * 0.5;
+
   return (
     resonanceMult *
     prestigeNodeMult *
     synergyMult *
+    cosmicMult *
     state.prestige.globalMultiplier *
     setMult *
     achievementMult
@@ -302,6 +307,7 @@ export function calculateDuplicateShardValue(
 }
 
 export function calculateShardsPerSecond(state: GameState): number {
+  const hasStars = (state.cosmicAscensionCount ?? 0) >= 1;
   let baseEps = 0;
   for (const card of CARD_CATALOG) {
     const entry = state.collection[card.id];
@@ -312,7 +318,8 @@ export function calculateShardsPerSecond(state: GameState): number {
       1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL,
       Math.max(0, effectiveCount - 1)
     );
-    baseEps += card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE * levelMult;
+    const starMult = hasStars ? STAR_METADATA[entry.stars ?? 1].multiplier : 1;
+    baseEps += card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE * levelMult * starMult;
   }
 
   return baseEps * getShardMultiplier(state);

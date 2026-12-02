@@ -146,10 +146,13 @@ export interface CardDefinition {
   flavorText: string;
 }
 
+export type StarRank = 1 | 2 | 3 | 4 | 5;
+
 export interface CardCollectionEntry {
   count: number;
   discovered: boolean;
   firstDiscoveredAt: number | null;
+  stars?: StarRank;
 }
 
 // ============================================================================
@@ -167,6 +170,9 @@ export interface DrawnCard {
   edgePeekColor: string;
   /** Intensité de l'effet d'anticipation avant retournement */
   anticipationLevel: AnticipationLevel;
+  /** Rang d'étoiles (1 à 5) débloqué après l'Ascension Cosmique */
+  stars?: StarRank;
+  isStarUpgrade?: boolean;
 }
 
 export interface PackOpenResult {
@@ -246,6 +252,8 @@ export interface GameState {
   pityCounters?: Partial<Record<BoosterTierId, number>>;
   /** IDs des succès débloqués */
   unlockedAchievements?: string[];
+  /** Nombre d'Ascensions Cosmiques effectuées (débloque les raretés 1 à 5 étoiles) */
+  cosmicAscensionCount?: number;
 }
 
 export interface GameActions {

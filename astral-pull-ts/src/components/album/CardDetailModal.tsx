@@ -1,4 +1,4 @@
-import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS } from '../../config/balance';
+import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS, STAR_METADATA } from '../../config/balance';
 import { RARITY_METADATA, type CardCollectionEntry, type CardDefinition } from '../../types/game';
 import { formatNumber } from '../ui/HeaderHud';
 import { PixelCardArtwork } from './CardTile';
@@ -13,10 +13,13 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
   const rarityMeta = RARITY_METADATA[card.rarity];
   const tierName = BOOSTER_CONFIGS[card.boosterTier]?.name ?? card.boosterTier;
   const count = entry?.count ?? 0;
+  const starMeta = entry?.stars ? STAR_METADATA[entry.stars] : null;
   const unitBaseRate = card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE;
   const effectiveBase =
     count > 0
-      ? unitBaseRate * Math.pow(1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL, count - 1)
+      ? unitBaseRate *
+        Math.pow(1 + ECONOMY_CONSTANTS.DUPLICATE_BONUS_PER_LEVEL, count - 1) *
+        (starMeta ? starMeta.multiplier : 1)
       : 0;
   const capPct = Math.min(100, Math.round((count / card.duplicateCap) * 100));
 
@@ -74,6 +77,14 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
             <span style={{ color: 'var(--px-text-secondary)' }}>Valeur de base</span>
             <span>+{formatNumber(unitBaseRate)} ◆/s</span>
           </div>
+          {starMeta && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+              <span style={{ color: 'var(--px-text-secondary)' }}>Rang Stellaire</span>
+              <span style={{ color: starMeta.color, fontWeight: 700 }}>
+                {'★'.repeat(starMeta.rank)} ({starMeta.label} · ×{starMeta.multiplier})
+              </span>
+            </div>
+          )}
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
             <span style={{ color: 'var(--px-text-secondary)' }}>Production carte (avec doublons)</span>
             <span style={{ color: 'var(--px-accent-green)', fontWeight: 700 }}>

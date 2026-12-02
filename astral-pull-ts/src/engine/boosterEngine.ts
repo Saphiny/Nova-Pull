@@ -4,6 +4,7 @@ import type {
   DrawnCard,
   GameState,
   PackOpenResult,
+  StarRank,
 } from '../types/game';
 import { RARITY_METADATA } from '../types/game';
 import { BOOSTER_CONFIGS, BOOSTER_ORDER, ECONOMY_CONSTANTS } from '../config/balance';
@@ -120,6 +121,16 @@ function getGuaranteedPityRarity(
   return null;
 }
 
+function rollStarRank(cosmicCount: number): StarRank {
+  const bonus = Math.min(0.15, (cosmicCount - 1) * 0.03);
+  const r = Math.random();
+  if (r < 0.02 + bonus * 0.3) return 5;
+  if (r < 0.08 + bonus * 0.6) return 4;
+  if (r < 0.22 + bonus) return 3;
+  if (r < 0.50 + bonus) return 2;
+  return 1;
+}
+
 export function resolveBoosterPull(
   state: GameState,
   boosterId: BoosterTierId,
@@ -138,14 +149,20 @@ export function resolveBoosterPull(
   const pityCount = getPityCount(state, boosterId);
   const pityAccelLvl = state.upgrades['pity_accelerator'] ?? 0;
   const guaranteedRarity = getGuaranteedPityRarity(pityCount, cfg.dropTable, pityAccelLvl * 2);
+  const cosmicCount = state.cosmicAscensionCount ?? 0;
+  const hasStars = cosmicCount >= 1;
 
   const drawnCards: DrawnCard[] = [];
   let totalShardsEarned = 0;
 
   const workingCounts: Record<string, number> = {};
+  const workingStars: Record<string, StarRank> = {};
   const workingDiscovered = new Set<string>();
   for (const [cardId, entry] of Object.entries(state.collection)) {
     workingCounts[cardId] = entry.count;
+    if (entry.stars) {
+      workingStars[cardId] = entry.stars;
+    }
     if (entry.discovered) {
       workingDiscovered.add(cardId);
     }
@@ -180,6 +197,17 @@ export function resolveBoosterPull(
     workingCounts[chosen.id] = newCount;
     workingDiscovered.add(chosen.id);
 
+    let rolledStars: StarRank | undefined;
+    let isStarUpgrade = false;
+    if (hasStars) {
+      rolledStars = rollStarRank(cosmicCount);
+      const prevBest = workingStars[chosen.id];
+      if (!prevBest || rolledStars > prevBest) {
+        workingStars[chosen.id] = rolledStars;
+        isStarUpgrade = !isNew && Boolean(prevBest);
+      }
+    }
+
     const shardsEarned = isNew
       ? 0
       : calculateDuplicateShardValue(state, chosen, effectiveCost, isCappedDuplicate);
@@ -200,6 +228,8 @@ export function resolveBoosterPull(
       shardsEarned,
       edgePeekColor: meta.color,
       anticipationLevel: meta.anticipationLevel,
+      stars: rolledStars,
+      isStarUpgrade,
     });
   }
 
@@ -233,10 +263,14 @@ export function openBoosterAndApply(
   let hitEpicOrHigher = false;
   for (const drawn of result.drawnCards) {
     const prev = nextCollection[drawn.definition.id];
+    const prevStars = prev?.stars;
+    const nextStars =
+      drawn.stars && (!prevStars || drawn.stars > prevStars) ? drawn.stars : prevStars;
     nextCollection[drawn.definition.id] = {
       count: drawn.newCount,
       discovered: true,
       firstDiscoveredAt: prev?.firstDiscoveredAt ?? result.openedAt,
+      ...(nextStars ? { stars: nextStars } : {}),
     };
     nextRarities.add(drawn.definition.rarity);
     if (RARITY_METADATA[drawn.definition.rarity].order >= RARITY_METADATA.epic.order) {

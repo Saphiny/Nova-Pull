@@ -1,4 +1,4 @@
-import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS } from '../../config/balance';
+import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS, STAR_METADATA } from '../../config/balance';
 import { RARITY_METADATA, type CardCollectionEntry, type CardDefinition } from '../../types/game';
 import { formatNumber } from '../ui/HeaderHud';
 
@@ -204,9 +204,17 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
           </span>
           <span
             className="tcg-card-stars"
-            style={{ color: discovered ? rarityMeta.color : '#475569' }}
+            style={{
+              color: discovered
+                ? entry?.stars
+                  ? STAR_METADATA[entry.stars].color
+                  : rarityMeta.color
+                : '#475569',
+            }}
           >
-            {'★'.repeat(Math.min(5, rarityMeta.order))}
+            {discovered && entry?.stars
+              ? '★'.repeat(entry.stars)
+              : '★'.repeat(Math.min(5, rarityMeta.order))}
           </span>
         </div>
 

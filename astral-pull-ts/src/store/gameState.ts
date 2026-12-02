@@ -32,7 +32,11 @@ import {
   calculateSetCompletionBonus,
   calculateShardsPerSecond,
 } from '../engine/economyEngine';
-import { applyAscension, calculatePendingAscensionPoints } from '../engine/prestigeEngine';
+import {
+  applyAscension,
+  applyCosmicAscension,
+  calculatePendingAscensionPoints,
+} from '../engine/prestigeEngine';
 import {
   playAscension,
   playShardGain,
@@ -49,6 +53,7 @@ export interface GameStoreContextValue {
   buyMultipleBoosters: (boosterId: BoosterTierId, count: number) => PackOpenResult[];
   setAutomationTarget: (target: BoosterTierId | 'auto') => void;
   setAutomationInstantMode: (instantMode: boolean) => void;
+  triggerCosmicAscension: () => boolean;
   exportSaveUrl: () => string;
   downloadSaveFile: () => void;
 }
@@ -103,6 +108,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const triggerAscension = useCallback((): boolean => {
     const nextState = applyAscension(stateRef.current);
+    if (!nextState) return false;
+    commitState(nextState, true);
+    playAscension();
+    return true;
+  }, [commitState]);
+
+  const triggerCosmicAscension = useCallback((): boolean => {
+    const nextState = applyCosmicAscension(stateRef.current);
     if (!nextState) return false;
     commitState(nextState, true);
     playAscension();
@@ -320,6 +333,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       buyMultipleBoosters,
       setAutomationTarget,
       setAutomationInstantMode,
+      triggerCosmicAscension,
       exportSaveUrl,
       downloadSaveFile,
     }),
@@ -332,6 +346,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       buyMultipleBoosters,
       setAutomationTarget,
       setAutomationInstantMode,
+      triggerCosmicAscension,
       exportSaveUrl,
       downloadSaveFile,
     ]

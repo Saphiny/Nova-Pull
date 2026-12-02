@@ -1,4 +1,15 @@
-import type { BoosterConfig, BoosterTierId, UpgradeNode } from '../types/game';
+import type { BoosterConfig, BoosterTierId, StarRank, UpgradeNode } from '../types/game';
+
+export const STAR_METADATA: Record<
+  StarRank,
+  { rank: StarRank; label: string; color: string; multiplier: number }
+> = {
+  1: { rank: 1, label: '1★', color: '#94a3b8', multiplier: 1.5 },
+  2: { rank: 2, label: '2★', color: '#4ade80', multiplier: 2.5 },
+  3: { rank: 3, label: '3★', color: '#38bdf8', multiplier: 4 },
+  4: { rank: 4, label: '4★', color: '#e879f9', multiplier: 7 },
+  5: { rank: 5, label: '5★', color: '#fbbf24', multiplier: 12 },
+};
 
 /**
  * Constantes d'économie, seuils, paliers de boosters et arbre d'améliorations / prestige.

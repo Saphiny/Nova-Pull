@@ -6,7 +6,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { RARITY_METADATA, type DrawnCard } from '../../types/game';
-import { ECONOMY_CONSTANTS } from '../../config/balance';
+import { ECONOMY_CONSTANTS, STAR_METADATA } from '../../config/balance';
 import { formatNumber } from '../ui/HeaderHud';
 import { AnticipationAura } from './AnticipationAura';
 import { CardBackArtworkSvg, CardIllustrationSvg } from './PixelArtSprites';
@@ -351,9 +351,15 @@ export function CardFlipper({
                         </span>
                         <span
                           className="tcg-pull-stars"
-                          style={{ color: rarityMeta.secondaryColor ?? rarityMeta.color }}
+                          style={{
+                            color: card.stars
+                              ? STAR_METADATA[card.stars].color
+                              : (rarityMeta.secondaryColor ?? rarityMeta.color),
+                          }}
                         >
-                          {'★'.repeat(Math.min(5, rarityMeta.order))}
+                          {card.stars
+                            ? '★'.repeat(card.stars)
+                            : '★'.repeat(Math.min(5, rarityMeta.order))}
                         </span>
                       </div>
 
@@ -364,29 +370,45 @@ export function CardFlipper({
                           style={{ borderColor: rarityMeta.color, zIndex: 3 }}
                         >
                           <CardIllustrationSvg definition={card.definition} />
-                          {(card.isNew || card.isFirstRarityDiscovery) && (
+                          {(card.isNew || card.isFirstRarityDiscovery || card.isStarUpgrade) && (
                             <span
                               className="px-badge-pop tcg-pull-new-badge"
                               style={{
-                                backgroundColor: card.isFirstRarityDiscovery ? '#7e22ce' : '#16a34a',
+                                backgroundColor: card.isFirstRarityDiscovery
+                                  ? '#7e22ce'
+                                  : card.isStarUpgrade
+                                    ? '#d97706'
+                                    : '#16a34a',
                                 color: card.isFirstRarityDiscovery ? '#fef08a' : '#ffffff',
                               }}
                             >
-                              {card.isFirstRarityDiscovery ? 'RARETÉ!' : 'NEW!'}
+                              {card.isFirstRarityDiscovery
+                                ? 'RARETÉ!'
+                                : card.isStarUpgrade
+                                  ? `${card.stars}★ UP!`
+                                  : 'NEW!'}
                             </span>
                           )}
                         </div>
                       ) : (
                         <div className="px-card-fullart-spacer" style={{ flex: 1, position: 'relative', zIndex: 3 }}>
-                          {(card.isNew || card.isFirstRarityDiscovery) && (
+                          {(card.isNew || card.isFirstRarityDiscovery || card.isStarUpgrade) && (
                             <span
                               className="px-badge-pop tcg-pull-new-badge"
                               style={{
-                                backgroundColor: card.isFirstRarityDiscovery ? '#7e22ce' : '#16a34a',
+                                backgroundColor: card.isFirstRarityDiscovery
+                                  ? '#7e22ce'
+                                  : card.isStarUpgrade
+                                    ? '#d97706'
+                                    : '#16a34a',
                                 color: card.isFirstRarityDiscovery ? '#fef08a' : '#ffffff',
                               }}
                             >
-                              {card.isFirstRarityDiscovery ? 'RARETÉ!' : 'NEW!'}
+                              {card.isFirstRarityDiscovery
+                                ? 'RARETÉ!'
+                                : card.isStarUpgrade
+                                  ? `${card.stars}★ UP!`
+                                  : 'NEW!'}
                             </span>
                           )}
                         </div>

@@ -44,7 +44,7 @@ export function createInitialGameState(): GameState {
     },
     collection: {},
     discoveredRarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
-    unlockedTiers: ['standard', 'silver', 'gold'],
+    unlockedTiers: ['standard'],
     upgrades: {},
     automationSettings: {
       unlocked: false,
@@ -62,6 +62,7 @@ export function createInitialGameState(): GameState {
     },
     pityCounters: {},
     unlockedAchievements: [],
+    cosmicAscensionCount: 0,
   };
 }
 

@@ -288,14 +288,8 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
               <span style={{ fontSize: 12, color: 'var(--px-text-secondary)' }}>Palier ???</span>
             </div>
             <p style={{ margin: 0, fontSize: 12, color: 'var(--px-text-secondary)' }}>
-              Une anomalie cosmique approche… Accumulez davantage d’Éclats et progressez dans l’Arbre de Prestige pour la révéler.
+              Une anomalie cosmique approche… Accumulez davantage d’Éclats pour la révéler.
             </p>
-            <div style={{ fontSize: 11, color: 'var(--px-text-muted)' }}>
-              Indice :{' '}
-              {state.prestige.ascensionCount < nextHidden.unlockCondition.minAscensions
-                ? 'Ascensions supplémentaires requises'
-                : 'Seuil d’Éclats ou nœud de Prestige requis'}
-            </div>
           </article>
         )}
       </div>

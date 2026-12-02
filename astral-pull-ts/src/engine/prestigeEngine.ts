@@ -102,3 +102,56 @@ export function applyAscension(state: GameState): GameState | null {
     unlockedTiers: nextUnlockedTiers,
   }).nextState;
 }
+
+export function getPrestigeMaxedProgress(state: GameState): {
+  maxed: number;
+  total: number;
+  allMaxed: boolean;
+} {
+  const prestigeNodes = UPGRADE_NODES.filter((n) => n.currency === 'ascensionPoints');
+  const maxed = prestigeNodes.filter(
+    (n) => (state.upgrades[n.id] ?? 0) >= n.maxLevel
+  ).length;
+  return {
+    maxed,
+    total: prestigeNodes.length,
+    allMaxed: prestigeNodes.length > 0 && maxed === prestigeNodes.length,
+  };
+}
+
+export function canTriggerCosmicAscension(state: GameState): boolean {
+  return getPrestigeMaxedProgress(state).allMaxed;
+}
+
+export function applyCosmicAscension(state: GameState): GameState | null {
+  if (!canTriggerCosmicAscension(state)) return null;
+
+  const nextCosmicCount = (state.cosmicAscensionCount ?? 0) + 1;
+
+  return {
+    ...state,
+    shards: ECONOMY_CONSTANTS.STARTING_SHARDS,
+    lifetimeShards: 0,
+    runShards: 0,
+    cosmicAscensionCount: nextCosmicCount,
+    prestige: {
+      ascensionCount: 0,
+      ascensionPoints: 0,
+      totalAscensionPointsEarned: 0,
+      globalMultiplier: 1,
+    },
+    collection: {},
+    discoveredRarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+    unlockedTiers: ['standard'],
+    upgrades: {},
+    pityCounters: {},
+    automationSettings: {
+      ...state.automationSettings,
+      unlocked: false,
+      enabled: false,
+      targetBoosterId: 'standard',
+      autoTargetBest: false,
+      intervalMs: ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS,
+    },
+  };
+}
