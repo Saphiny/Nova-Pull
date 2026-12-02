@@ -128,6 +128,36 @@ export function BoosterPack({
     });
   };
 
+  // Auto-focus et écoute clavier globale (Espace / Entrée) dès l'apparition du paquet
+  useEffect(() => {
+    if (!disabled && !isTorn) {
+      zoneRef.current?.focus({ preventScroll: true });
+    }
+  }, [boosterId, disabled, isTorn]);
+
+  useEffect(() => {
+    if (disabled || isTorn) return;
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
+      ) {
+        return;
+      }
+      if (target && target.tagName === 'BUTTON' && target !== zoneRef.current) {
+        return;
+      }
+      e.preventDefault();
+      registerTap(96, 96, false);
+    };
+    window.addEventListener('keydown', handleWindowKeyDown);
+    return () => window.removeEventListener('keydown', handleWindowKeyDown);
+  });
+
   // Griffe Automatique : clique automatiquement à intervalle modéré
   useEffect(() => {
     if (disabled || isTorn || autoTapRatePerSec <= 0) return;
@@ -172,12 +202,6 @@ export function BoosterPack({
         role="button"
         aria-label={`Cliquer pour ouvrir ${cfg.name} (${clicks}/${requiredClicks})`}
         tabIndex={disabled ? -1 : 0}
-        onKeyDown={(e) => {
-          if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
-            e.preventDefault();
-            registerTap(96, 96, false);
-          }
-        }}
       >
         {/* Particules pixels de découpe */}
         {sparks.map((s) => (

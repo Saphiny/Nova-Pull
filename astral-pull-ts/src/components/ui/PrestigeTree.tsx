@@ -438,7 +438,10 @@ export function PrestigeTree() {
             <div
               className="pixel-box skill-tooltip-card"
               role="dialog"
-              style={{ borderColor: inspectedPos.color }}
+              style={{
+                borderColor: inspectedPos.color,
+                pointerEvents: isConfirmMode ? 'auto' : 'none',
+              }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                 <strong style={{ fontSize: 12, color: inspectedPos.color }}>{inspectedNode.name}</strong>
