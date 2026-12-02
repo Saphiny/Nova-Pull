@@ -1,4 +1,4 @@
-import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
+import { ACHIEVEMENT_DEFINITIONS, BOOSTER_CONFIGS, ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
 import { getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
@@ -24,6 +24,7 @@ interface HeaderHudProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenSettings: () => void;
+  onOpenAchievements: () => void;
 }
 
 const TABS: { id: ActiveTab; label: string }[] = [
@@ -38,6 +39,7 @@ export function HeaderHud({
   activeTab,
   onSelectTab,
   onOpenSettings,
+  onOpenAchievements,
 }: HeaderHudProps) {
   const { state, shardsPerSecond, pendingAscensionPoints } = useGameStore();
 
@@ -112,6 +114,14 @@ export function HeaderHud({
         </div>
 
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button
+            type="button"
+            className="pixel-btn pixel-btn-sm"
+            onClick={onOpenAchievements}
+            title="Voir les Succès Cosmiques"
+          >
+            ★ <span className="hud-settings-label">Succès</span> ({state.unlockedAchievements?.length ?? 0}/{ACHIEVEMENT_DEFINITIONS.length})
+          </button>
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={onOpenSettings}>
             ⚙ <span className="hud-settings-label">Paramètres</span>
           </button>

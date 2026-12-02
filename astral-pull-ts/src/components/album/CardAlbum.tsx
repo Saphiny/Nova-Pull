@@ -118,20 +118,24 @@ export function CardAlbum() {
       >
         {tierCompletion.map(({ cfg, found, total }) => {
           const pct = total > 0 ? Math.round((found / total) * 100) : 0;
+          const isComplete = total > 0 && found >= total;
           return (
             <div key={cfg.id} className="pixel-inset" style={{ padding: '6px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, gap: 4 }}>
                 <span style={{ color: cfg.accentColor, fontWeight: 700 }}>
                   {cfg.name.replace('Booster ', '')}
                 </span>
                 <span>
                   {found}/{total}
+                  {isComplete && (
+                    <span style={{ color: 'var(--px-accent-gold)', marginLeft: 4 }}>★ +25%</span>
+                  )}
                 </span>
               </div>
               <div className="pixel-progress-track pixel-progress-track-sm">
                 <div
                   className="pixel-progress-fill"
-                  style={{ width: `${pct}%`, backgroundColor: cfg.accentColor }}
+                  style={{ width: `${pct}%`, backgroundColor: isComplete ? 'var(--px-accent-gold)' : cfg.accentColor }}
                 />
               </div>
             </div>

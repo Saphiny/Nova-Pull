@@ -261,6 +261,7 @@ export function openBoosterAndApply(
   const nextRarities = new Set<CardRarity>(state.discoveredRarities);
 
   let hitEpicOrHigher = false;
+  let highRarityPulled = 0;
   for (const drawn of result.drawnCards) {
     const prev = nextCollection[drawn.definition.id];
     const prevStars = prev?.stars;
@@ -273,8 +274,12 @@ export function openBoosterAndApply(
       ...(nextStars ? { stars: nextStars } : {}),
     };
     nextRarities.add(drawn.definition.rarity);
-    if (RARITY_METADATA[drawn.definition.rarity].order >= RARITY_METADATA.epic.order) {
+    const order = RARITY_METADATA[drawn.definition.rarity].order;
+    if (order >= RARITY_METADATA.epic.order) {
       hitEpicOrHigher = true;
+    }
+    if (order >= RARITY_METADATA.legendary.order) {
+      highRarityPulled += 1;
     }
   }
 
@@ -299,6 +304,7 @@ export function openBoosterAndApply(
       ...state.stats,
       totalBoostersOpened: state.stats.totalBoostersOpened + 1,
       totalCardsDrawn: state.stats.totalCardsDrawn + result.drawnCards.length,
+      totalHighRarityCards: (state.stats.totalHighRarityCards ?? 0) + highRarityPulled,
     },
   };
 

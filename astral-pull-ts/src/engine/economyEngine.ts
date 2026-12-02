@@ -327,8 +327,16 @@ export function calculateDuplicateShardValue(
   );
 }
 
+export function getCompletedTierIds(state: GameState): BoosterTierId[] {
+  return BOOSTER_ORDER.filter((tierId) => {
+    const cards = getCardsByBoosterTier(tierId);
+    return cards.length > 0 && cards.every((c) => Boolean(state.collection[c.id]?.discovered));
+  });
+}
+
 export function calculateShardsPerSecond(state: GameState): number {
   const hasStars = (state.cosmicAscensionCount ?? 0) >= 1;
+  const completedTiers = new Set(getCompletedTierIds(state));
   let baseEps = 0;
   for (const card of CARD_CATALOG) {
     const entry = state.collection[card.id];
@@ -340,7 +348,13 @@ export function calculateShardsPerSecond(state: GameState): number {
       Math.max(0, effectiveCount - 1)
     );
     const starMult = hasStars ? STAR_METADATA[entry.stars ?? 1].multiplier : 1;
-    baseEps += card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE * levelMult * starMult;
+    const tierCompletionMult = completedTiers.has(card.boosterTier) ? 1.25 : 1;
+    baseEps +=
+      card.baseShardValue *
+      ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE *
+      levelMult *
+      starMult *
+      tierCompletionMult;
   }
 
   return baseEps * getShardMultiplier(state);

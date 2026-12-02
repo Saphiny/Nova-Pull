@@ -20,7 +20,7 @@ import {
   saveToLocalStorage,
   serializeSave,
 } from '../engine/saveSystem';
-import { ECONOMY_CONSTANTS } from '../config/balance';
+import { ACHIEVEMENT_DEFINITIONS, ECONOMY_CONSTANTS } from '../config/balance';
 import {
   getBestAffordableBooster,
   getUnlockedBoosterTiers,
@@ -46,6 +46,13 @@ import {
   shouldSilenceAutoOpen,
 } from '../audio/soundEngine';
 
+export interface ToastMessage {
+  id: number;
+  title: string;
+  subtitle?: string;
+  color?: string;
+}
+
 export interface GameStoreContextValue {
   state: GameState;
   shardsPerSecond: number;
@@ -56,27 +63,76 @@ export interface GameStoreContextValue {
   setAutomationTarget: (target: BoosterTierId | 'auto') => void;
   setAutomationInstantMode: (instantMode: boolean) => void;
   triggerCosmicAscension: () => boolean;
-  clickStar: () => { shardsEarned: number; isCrit: boolean };
+  clickStar: () => { shardsEarned: number; isCrit: boolean; isFever: boolean };
+  claimShootingStar: () => { shardsEarned: number };
+  feverCharge: number;
+  feverEndsAt: number;
+  cometBoostEndsAt: number;
+  toasts: ToastMessage[];
+  dismissToast: (id: number) => void;
   exportSaveUrl: () => string;
   downloadSaveFile: () => void;
 }
 
 const PASSIVE_TICK_MS = 250;
 const AUTO_SAVE_INTERVAL_MS = 10_000;
+const FEVER_DURATION_MS = 10_000;
+const COMET_DURATION_MS = 30_000;
 
 const GameStoreContext = createContext<GameStoreContextValue | null>(null);
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState>(() => loadFromLocalStorage());
   const stateRef = useRef<GameState>(state);
+  const [feverCharge, setFeverCharge] = useState<number>(0);
+  const [feverEndsAt, setFeverEndsAt] = useState<number>(0);
+  const feverEndsAtRef = useRef<number>(0);
+  const lastStarClickAtRef = useRef<number>(0);
+  const [cometBoostEndsAt, setCometBoostEndsAt] = useState<number>(0);
+  const cometBoostEndsAtRef = useRef<number>(0);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastIdRef = useRef<number>(0);
 
-  const commitState = useCallback((nextState: GameState, persist = true): void => {
-    stateRef.current = nextState;
-    setState(nextState);
-    if (persist) {
-      saveToLocalStorage(nextState);
-    }
+  const pushToast = useCallback((title: string, subtitle?: string, color?: string) => {
+    toastIdRef.current += 1;
+    const id = toastIdRef.current;
+    setToasts((prev) => [...prev.slice(-3), { id, title, subtitle, color }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
   }, []);
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const commitState = useCallback(
+    (nextState: GameState, persist = true): void => {
+      const prevAch = new Set(stateRef.current.unlockedAchievements ?? []);
+      const nextAch = nextState.unlockedAchievements ?? [];
+      for (const achId of nextAch) {
+        if (!prevAch.has(achId)) {
+          const def = ACHIEVEMENT_DEFINITIONS.find((a) => a.id === achId);
+          if (def) {
+            pushToast(
+              `★ Succès : ${def.name}`,
+              def.rewardAscensionPoints > 0
+                ? `${def.description} (+${def.rewardAscensionPoints} PP)`
+                : def.description,
+              '#fbbf24'
+            );
+          }
+        }
+      }
+
+      stateRef.current = nextState;
+      setState(nextState);
+      if (persist) {
+        saveToLocalStorage(nextState);
+      }
+    },
+    [pushToast]
+  );
 
   const buyAndOpenBooster = useCallback(
     (boosterId: BoosterTierId, isAuto = false): PackOpenResult | null => {
@@ -125,11 +181,56 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return true;
   }, [commitState]);
 
-  const clickStar = useCallback((): { shardsEarned: number; isCrit: boolean } => {
+  const clickStar = useCallback((): { shardsEarned: number; isCrit: boolean; isFever: boolean } => {
+    const now = Date.now();
+    lastStarClickAtRef.current = now;
     const current = stateRef.current;
     const stats = getStarClickStats(current);
     const isCrit = stats.critChance > 0 && Math.random() < stats.critChance;
-    const shardsEarned = isCrit ? stats.normalShards * stats.critMultiplier : stats.normalShards;
+    const isFever = now < feverEndsAtRef.current;
+    const feverMult = isFever ? 2.5 : 1;
+    const shardsEarned =
+      (isCrit ? stats.normalShards * stats.critMultiplier : stats.normalShards) * feverMult;
+
+    if (!isFever) {
+      setFeverCharge((prev) => {
+        const next = prev + 5;
+        if (next >= 100) {
+          const end = now + FEVER_DURATION_MS;
+          feverEndsAtRef.current = end;
+          setFeverEndsAt(end);
+          pushToast('🔥 FIÈVRE STELLAIRE !', 'Clics sur l’Étoile ×2.5 pendant 10 secondes !', '#f97316');
+          return 0;
+        }
+        return next;
+      });
+    }
+
+    const nextState: GameState = {
+      ...current,
+      shards: current.shards + shardsEarned,
+      lifetimeShards: current.lifetimeShards + shardsEarned,
+      runShards: current.runShards + shardsEarned,
+      stats: {
+        ...current.stats,
+        totalStarClicks: (current.stats.totalStarClicks ?? 0) + 1,
+      },
+    };
+    commitState(nextState, false);
+    playStarClick(isCrit || isFever);
+    return { shardsEarned, isCrit, isFever };
+  }, [commitState, pushToast]);
+
+  const claimShootingStar = useCallback((): { shardsEarned: number } => {
+    const now = Date.now();
+    const current = stateRef.current;
+    const eps = calculateShardsPerSecond(current);
+    const clickStats = getStarClickStats(current);
+    const shardsEarned = Math.max(25, Math.round(eps * 15 + clickStats.normalShards * 10));
+
+    const end = now + COMET_DURATION_MS;
+    cometBoostEndsAtRef.current = end;
+    setCometBoostEndsAt(end);
 
     const nextState: GameState = {
       ...current,
@@ -137,10 +238,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       lifetimeShards: current.lifetimeShards + shardsEarned,
       runShards: current.runShards + shardsEarned,
     };
-    commitState(nextState, false);
-    playStarClick(isCrit);
-    return { shardsEarned, isCrit };
-  }, [commitState]);
+    commitState(nextState, true);
+    playStarClick(true);
+    pushToast(
+      '☄️ COMÈTE CAPTURÉE !',
+      `+${Math.round(shardsEarned)} ◆ et Production ×2 pendant 30s !`,
+      '#38bdf8'
+    );
+    return { shardsEarned };
+  }, [commitState, pushToast]);
 
   const toggleAutomation = useCallback(
     (enabled?: boolean): void => {
@@ -254,8 +360,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       lastTick = now;
 
       const current = stateRef.current;
-      const eps = calculateShardsPerSecond(current);
-      const earned = eps * (dtMs / 1000);
+      const baseEps = calculateShardsPerSecond(current);
+      const cometActive = now < cometBoostEndsAtRef.current;
+      const effectiveEps = cometActive ? baseEps * 2 : baseEps;
+      const earned = effectiveEps * (dtMs / 1000);
+
+      if (now >= feverEndsAtRef.current && now - lastStarClickAtRef.current > 1500) {
+        setFeverCharge((prev) => (prev > 0 ? Math.max(0, prev - 2) : 0));
+      }
 
       const nextBase: GameState = {
         ...current,
@@ -265,6 +377,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         stats: {
           ...current.stats,
           totalPlayTimeMs: current.stats.totalPlayTimeMs + dtMs,
+          bestShardsPerSecond: Math.max(current.stats.bestShardsPerSecond ?? 0, effectiveEps),
         },
       };
 
@@ -339,7 +452,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     ]
   );
 
-  const shardsPerSecond = useMemo(() => calculateShardsPerSecond(state), [state]);
+  const baseShardsPerSecond = useMemo(() => calculateShardsPerSecond(state), [state]);
+  const shardsPerSecond =
+    Date.now() < cometBoostEndsAt ? baseShardsPerSecond * 2 : baseShardsPerSecond;
   const pendingAscensionPoints = useMemo(() => calculatePendingAscensionPoints(state), [state]);
   const setCompletion = useMemo(() => calculateSetCompletionBonus(state), [state]);
 
@@ -355,6 +470,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setAutomationInstantMode,
       triggerCosmicAscension,
       clickStar,
+      claimShootingStar,
+      feverCharge,
+      feverEndsAt,
+      cometBoostEndsAt,
+      toasts,
+      dismissToast,
       exportSaveUrl,
       downloadSaveFile,
     }),
@@ -369,6 +490,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setAutomationInstantMode,
       triggerCosmicAscension,
       clickStar,
+      claimShootingStar,
+      feverCharge,
+      feverEndsAt,
+      cometBoostEndsAt,
+      toasts,
+      dismissToast,
       exportSaveUrl,
       downloadSaveFile,
     ]

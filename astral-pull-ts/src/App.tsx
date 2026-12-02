@@ -6,6 +6,8 @@ import { UpgradesPanel } from './components/ui/UpgradesPanel';
 import { PrestigeTree } from './components/ui/PrestigeTree';
 import { AutomationPanel } from './components/ui/AutomationPanel';
 import { SettingsModal } from './components/ui/SettingsModal';
+import { AchievementsModal } from './components/ui/AchievementsModal';
+import { ShootingStar } from './components/ui/ShootingStar';
 import { CardAlbum } from './components/album/CardAlbum';
 import { PackOpeningStage, type PendingPackRequest } from './components/pack/PackOpeningStage';
 import { BOOSTER_CONFIGS } from './config/balance';
@@ -50,11 +52,12 @@ function PackResultModal({
 }
 
 function AppContent() {
-  const { state } = useGameStore();
+  const { state, toasts, dismissToast } = useGameStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>('shop');
   const [pendingPack, setPendingPack] = useState<PendingPackRequest | null>(null);
   const [sessionCounter, setSessionCounter] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [achievementsOpen, setAchievementsOpen] = useState(false);
 
   const hasPrestiged = state.prestige.ascensionCount > 0;
   const hasAuto = state.automationSettings.unlocked || (state.upgrades['auto_opener'] ?? 0) > 0;
@@ -82,23 +85,26 @@ function AppContent() {
       }
 
       if (e.key === 'Escape') {
-        if (settingsOpen) setSettingsOpen(false);
+        if (achievementsOpen) setAchievementsOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
         else if (pendingPack) setPendingPack(null);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen, pendingPack]);
+  }, [achievementsOpen, settingsOpen, pendingPack]);
 
   return (
     <>
       <div className="pixel-starfield" aria-hidden="true" />
+      <ShootingStar />
       <main className="app-shell">
         <HeaderHud
           activeTab={effectiveTab}
           onSelectTab={setActiveTab}
           onOpenSettings={() => setSettingsOpen(true)}
+          onOpenAchievements={() => setAchievementsOpen(true)}
         />
 
         <div className="app-main-content">
@@ -122,7 +128,31 @@ function AppContent() {
         )}
 
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
+        {achievementsOpen && <AchievementsModal onClose={() => setAchievementsOpen(false)} />}
       </main>
+
+      {toasts.length > 0 && (
+        <div className="toast-stack" aria-live="polite">
+          {toasts.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="pixel-box toast-card px-badge-pop"
+              style={{ borderColor: t.color ?? 'var(--px-accent-gold)' }}
+              onClick={() => dismissToast(t.id)}
+            >
+              <div style={{ fontSize: 11, fontWeight: 700, color: t.color ?? 'var(--px-accent-gold)' }}>
+                {t.title}
+              </div>
+              {t.subtitle && (
+                <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', marginTop: 2 }}>
+                  {t.subtitle}
+                </div>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
 }

@@ -234,6 +234,9 @@ export interface GameStats {
   totalCardsDrawn: number;
   totalPlayTimeMs: number;
   lastSavedAt: number;
+  totalStarClicks?: number;
+  totalHighRarityCards?: number;
+  bestShardsPerSecond?: number;
 }
 
 export interface GameState {

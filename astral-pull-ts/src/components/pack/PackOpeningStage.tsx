@@ -211,6 +211,23 @@ export function PackOpeningStage({
     setPhase('cracking');
   };
 
+  const handleSkipRemainingPacks = (remainingCount: number) => {
+    if (!activePending || remainingCount <= 0) return;
+    setErrorMessage(null);
+    const result = executePackPurchase(activePending.boosterId, remainingCount);
+    if (!result) {
+      const cfg = BOOSTER_CONFIGS[activePending.boosterId];
+      setErrorMessage(`Éclats insuffisants pour ouvrir les ${cfg.name} restants.`);
+      setPhase('ready');
+      return;
+    }
+    setPackIndex(activePending.pullQty);
+    setActiveResult(result);
+    setRevealedIndices([]);
+    setPhase('revealing');
+    onPackPurchased?.(result);
+  };
+
   const handlePackSliced = () => {
     setErrorMessage(null);
     const result = executePackPurchase(selectedTier, 1);
@@ -412,9 +429,20 @@ export function PackOpeningStage({
       {phase === 'cracking' && activePending && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '8px 0' }}>
           {activePending.pullQty > 1 && (
-            <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)', fontSize: 12 }}>
-              Paquet {packIndex} / {activePending.pullQty}
-            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)', fontSize: 12 }}>
+                Paquet {packIndex} / {activePending.pullQty}
+              </span>
+              {activePending.pullQty - packIndex + 1 > 1 && (
+                <button
+                  type="button"
+                  className="pixel-btn pixel-btn-sm pixel-btn-gold"
+                  onClick={() => handleSkipRemainingPacks(activePending.pullQty - packIndex + 1)}
+                >
+                  ⚡ Ouvrir le reste (×{activePending.pullQty - packIndex + 1})
+                </button>
+              )}
+            </div>
           )}
           <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
             Cliquez ou tapez sur le paquet pour l’ouvrir !
@@ -489,13 +517,24 @@ export function PackOpeningStage({
               </div>
 
               {activePending && packIndex < activePending.pullQty ? (
-                <button
-                  type="button"
-                  className="px-btn px-btn--gold"
-                  onClick={handleNextPendingPack}
-                >
-                  Paquet suivant ({packIndex + 1} / {activePending.pullQty}) →
-                </button>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {activePending.pullQty - packIndex > 1 && (
+                    <button
+                      type="button"
+                      className="pixel-btn pixel-btn-sm"
+                      onClick={() => handleSkipRemainingPacks(activePending.pullQty - packIndex)}
+                    >
+                      ⚡ Passer le reste (×{activePending.pullQty - packIndex})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="px-btn px-btn--gold"
+                    onClick={handleNextPendingPack}
+                  >
+                    Paquet suivant ({packIndex + 1} / {activePending.pullQty}) →
+                  </button>
+                </div>
               ) : (
                 <button type="button" className="px-btn px-btn--primary" onClick={handleResetToReady}>
                   Ouvrir un autre booster

@@ -12,7 +12,7 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ onClose }: SettingsModalProps) {
-  const { state, actions } = useGameStore();
+  const { state, actions, exportSaveUrl } = useGameStore();
   const [exportText, setExportText] = useState<string>('');
   const [importText, setImportText] = useState<string>('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -36,6 +36,18 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
       navigator.clipboard.writeText(raw).catch(() => {});
     }
     setFeedback({ type: 'ok', msg: 'Sauvegarde exportée (et copiée si autorisé).' });
+  };
+
+  const handleCopyTransferLink = () => {
+    const url = exportSaveUrl();
+    setExportText(url);
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).catch(() => {});
+    }
+    setFeedback({
+      type: 'ok',
+      msg: 'Lien de transfert copié ! Ouvrez ce lien sur un autre appareil pour reprendre votre partie.',
+    });
   };
 
   const handleImport = () => {
@@ -103,13 +115,13 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           </button>
         </div>
 
-        {/* Statistiques */}
+        {/* Statistiques enrichies */}
         <div
           className="pixel-inset"
           style={{
             padding: 12,
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
             gap: 10,
           }}
         >
@@ -125,6 +137,24 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>ÉCLATS CUMULÉS</div>
             <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
               ◆ {formatNumber(state.lifetimeShards)}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>CLICS ÉTOILE</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#fde047' }}>
+              {formatNumber(state.stats.totalStarClicks ?? 0)}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>LÉGENDAIRE+ TIRÉES</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: '#fbbf24' }}>
+              {formatNumber(state.stats.totalHighRarityCards ?? 0)}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>RECORD PROD./S</div>
+            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--px-accent-green)' }}>
+              +{formatNumber(state.stats.bestShardsPerSecond ?? 0)}/s
             </div>
           </div>
         </div>
@@ -143,13 +173,18 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           </div>
         )}
 
-        {/* Export */}
+        {/* Export & Transfert multi-appareils */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Exporter la sauvegarde</span>
-            <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-primary" onClick={handleExport}>
-              Générer JSON
-            </button>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 700 }}>Exporter / Transférer la sauvegarde</span>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-gold" onClick={handleCopyTransferLink}>
+                🔗 Lien de transfert
+              </button>
+              <button type="button" className="pixel-btn pixel-btn-sm pixel-btn-primary" onClick={handleExport}>
+                Générer JSON
+              </button>
+            </div>
           </div>
           {exportText && (
             <textarea
