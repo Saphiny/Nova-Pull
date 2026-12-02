@@ -16,11 +16,6 @@ import {
 import '../../styles/effects.css';
 import { BoosterPack } from './BoosterPack';
 import { CardFlipper } from './CardFlipper';
-import {
-  isMuted as isSoundMuted,
-  setMuted as setSoundMuted,
-  subscribeMuteChange,
-} from '../../audio/soundEngine';
 import { formatNumber } from '../ui/HeaderHud';
 
 export interface PackOpeningStageProps {
@@ -88,7 +83,6 @@ export function PackOpeningStage({
   const [activeResult, setActiveResult] = useState<PackOpenResult | null>(null);
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [muted, setMuted] = useState<boolean>(() => isSoundMuted());
   const [flashColor, setFlashColor] = useState<string | null>(null);
   const [isShaking, setIsShaking] = useState<boolean>(false);
 
@@ -104,9 +98,7 @@ export function PackOpeningStage({
   );
 
   useEffect(() => {
-    const unsub = subscribeMuteChange(setMuted);
     return () => {
-      unsub();
       if (flashTimerRef.current !== null) {
         window.clearTimeout(flashTimerRef.current);
       }
@@ -210,14 +202,9 @@ export function PackOpeningStage({
     setPhase('ready');
   };
 
-  const toggleMute = () => {
-    const next = !muted;
-    setMuted(next);
-    setSoundMuted(next);
-  };
-
   const selectedConfig = BOOSTER_CONFIGS[selectedTier];
   const canAffordSelected = state.shards >= selectedConfig.costShards;
+  const canRevealAll = (state.upgrades['reveal_all_skill'] ?? 0) > 0;
 
   const allRevealed =
     activeResult !== null && revealedIndices.length >= displayedCards.length;
@@ -271,18 +258,6 @@ export function PackOpeningStage({
           <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', marginTop: 4 }}>
             Éclats : <strong style={{ color: '#f8fafc' }}>◆ {formatNumber(state.shards)}</strong>
           </div>
-        </div>
-
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
-          <button
-            type="button"
-            className="px-btn"
-            onClick={toggleMute}
-            style={{ padding: '6px 10px', fontSize: 9 }}
-            aria-pressed={muted}
-          >
-            SFX: {muted ? 'OFF' : 'ON'}
-          </button>
         </div>
       </div>
 
@@ -371,6 +346,7 @@ export function PackOpeningStage({
             revealedIndices={revealedIndices}
             onRevealCard={handleRevealCard}
             onRevealAll={handleRevealAll}
+            canRevealAll={canRevealAll}
           />
 
           {allRevealed && (

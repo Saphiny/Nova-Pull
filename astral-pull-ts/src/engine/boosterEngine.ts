@@ -58,7 +58,7 @@ export function getBestAffordableBooster(state: GameState): BoosterTierId {
 export function getLuckBonus(state: GameState): number {
   const cosmicLvl = state.upgrades['cosmic_luck'] ?? 0;
   const prestigeLuckLvl = state.upgrades['prestige_luck'] ?? 0;
-  return cosmicLvl * 0.18 + prestigeLuckLvl * 0.35;
+  return cosmicLvl * 0.1 + prestigeLuckLvl * 0.35;
 }
 
 export function getEffectiveDropTable(

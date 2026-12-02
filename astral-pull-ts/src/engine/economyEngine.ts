@@ -242,8 +242,8 @@ export function calculateDuplicateShardValue(
   isCappedDuplicate: boolean
 ): number {
   const mult = getShardMultiplier(state);
-  const rawBase = Math.max(0.5, card.baseShardValue * 0.4 + boosterCostShards * 0.015);
-  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.35));
+  const rawBase = Math.max(0.25, card.baseShardValue * 0.2 + boosterCostShards * 0.008);
+  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.25));
 
   if (!isCappedDuplicate) {
     return baseDuplicateShards;

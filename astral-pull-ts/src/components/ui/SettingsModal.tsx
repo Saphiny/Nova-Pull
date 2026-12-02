@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/gameState';
+import {
+  isMuted as isSoundMuted,
+  setMuted as setSoundMuted,
+  subscribeMuteChange,
+} from '../../audio/soundEngine';
 import { formatNumber } from './HeaderHud';
 
 interface SettingsModalProps {
@@ -12,6 +17,17 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
   const [importText, setImportText] = useState<string>('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
+
+  useEffect(() => {
+    return subscribeMuteChange(setMutedState);
+  }, []);
+
+  const handleToggleSfx = () => {
+    const next = !muted;
+    setMutedState(next);
+    setSoundMuted(next);
+  };
 
   const handleExport = () => {
     const raw = actions.exportSave();
@@ -57,6 +73,33 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           <h2 style={{ fontSize: 14, color: 'var(--px-accent-primary)' }}>PARAMÈTRES & SAUVEGARDE</h2>
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={onClose}>
             ✕ Fermer
+          </button>
+        </div>
+
+        {/* Audio / SFX */}
+        <div
+          className="pixel-inset"
+          style={{
+            padding: '10px 12px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>Effets Sonores (SFX 8-bit)</div>
+            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
+              Active ou coupe les bruitages lors des tirages et améliorations.
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`pixel-btn pixel-btn-sm ${muted ? '' : 'pixel-btn-primary'}`}
+            onClick={handleToggleSfx}
+            aria-pressed={!muted}
+          >
+            SFX : {muted ? 'OFF' : 'ON'}
           </button>
         </div>
 

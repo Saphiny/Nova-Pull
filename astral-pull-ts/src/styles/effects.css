@@ -531,12 +531,15 @@
   width: 175px;
   height: 245px;
   aspect-ratio: 5 / 7;
+  border-radius: 10px !important;
+  overflow: hidden;
 }
 
 .px-card-flipped {
   width: 175px;
   height: 245px;
   aspect-ratio: 5 / 7;
+  border-radius: 10px !important;
   padding: 6px;
   gap: 4px;
   box-sizing: border-box;

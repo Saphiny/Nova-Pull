@@ -17,6 +17,7 @@ export interface CardFlipperProps {
   revealedIndices: number[];
   onRevealCard: (index: number) => void;
   onRevealAll: () => void;
+  canRevealAll?: boolean;
   instantMode?: boolean;
 }
 
@@ -78,6 +79,7 @@ export function CardFlipper({
   revealedIndices,
   onRevealCard,
   onRevealAll,
+  canRevealAll = false,
   instantMode = false,
 }: CardFlipperProps) {
   const [chargingIndex, setChargingIndex] = useState<number | null>(null);
@@ -177,7 +179,7 @@ export function CardFlipper({
           CARTES RÉVÉLÉES : {revealedIndices.length} / {cards.length}
         </span>
 
-        {!allRevealed && (
+        {canRevealAll && !allRevealed && (
           <button
             type="button"
             className="px-btn px-btn--gold"

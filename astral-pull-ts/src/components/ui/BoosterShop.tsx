@@ -86,6 +86,9 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
   };
 
   const handleBuy = (cfg: BoosterConfig) => {
+    const totalCost = cfg.costShards * pullQty;
+    if (state.shards < totalCost) return;
+
     const first = actions.buyAndOpenBooster(cfg.id, false);
     if (!first) return;
 
@@ -158,7 +161,6 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
       <div className="grid-boosters">
         {visibleBoosters.map((cfg) => {
           const totalCost = cfg.costShards * pullQty;
-          const canAffordOne = state.shards >= cfg.costShards;
           const canAffordAll = state.shards >= totalCost;
           const costPct = Math.min(100, Math.round((state.shards / totalCost) * 100));
           const eta = formatEta(totalCost - state.shards, shardsPerSecond);
@@ -243,7 +245,7 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
                     style={{
                       fontSize: 15,
                       fontWeight: 700,
-                      color: canAffordOne ? 'var(--px-accent-gold)' : 'var(--px-accent-red)',
+                      color: canAffordAll ? 'var(--px-accent-gold)' : 'var(--px-accent-red)',
                     }}
                   >
                     ◆ {formatNumber(totalCost)}
@@ -251,8 +253,8 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
                 </div>
                 <button
                   type="button"
-                  className={`pixel-btn booster-buy-btn ${canAffordOne ? 'pixel-btn-primary' : ''}`}
-                  disabled={!canAffordOne}
+                  className={`pixel-btn booster-buy-btn ${canAffordAll ? 'pixel-btn-primary' : ''}`}
+                  disabled={!canAffordAll}
                   onClick={() => handleBuy(cfg)}
                 >
                   Ouvrir {pullQty > 1 ? `×${pullQty}` : ''}
