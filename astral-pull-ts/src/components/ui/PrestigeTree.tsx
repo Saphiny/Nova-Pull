@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
-import { getUpgradeCost } from '../../engine/economyEngine';
+import { getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
 import { calculateGlobalPrestigeMultiplier } from '../../engine/prestigeEngine';
 import { useGameStore } from '../../store/gameState';
 import type { UpgradeNode } from '../../types/game';
@@ -322,12 +322,13 @@ export function PrestigeTree() {
           >
             {TREE_LAYOUT.map((childPos) => {
               const childNode = nodeById[childPos.id];
-              if (!childNode) return null;
+              if (!childNode || !isUpgradeVisible(state, childNode)) return null;
               const to = getNodeCenter(childPos);
 
               return childNode.requires.map((parentId) => {
                 const parentPos = NODE_POS_MAP[parentId];
-                if (!parentPos) return null;
+                const parentNode = nodeById[parentId];
+                if (!parentPos || !parentNode || !isUpgradeVisible(state, parentNode)) return null;
                 const from = getNodeCenter(parentPos);
                 const parentUnlocked = (state.upgrades[parentId] ?? 0) > 0;
                 const childUnlocked = (state.upgrades[childPos.id] ?? 0) > 0;
@@ -351,7 +352,7 @@ export function PrestigeTree() {
           <div className="skill-tree-grid">
             {TREE_LAYOUT.map((pos) => {
               const node = nodeById[pos.id];
-              if (!node) return null;
+              if (!node || !isUpgradeVisible(state, node)) return null;
 
               const level = state.upgrades[node.id] ?? 0;
               const isMax = level >= node.maxLevel;

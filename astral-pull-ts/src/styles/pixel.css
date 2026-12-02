@@ -612,6 +612,10 @@ body {
   grid-template-rows: repeat(5, 86px);
 }
 
+.skill-tree-grid--4cols {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .skill-tree-cell {
   display: flex;
   flex-direction: column;
@@ -951,6 +955,11 @@ body {
 
   .skill-tree-grid--5rows {
     grid-template-rows: repeat(5, 72px) !important;
+  }
+
+  .skill-tree-grid--4cols .skill-node {
+    width: 42px !important;
+    height: 42px !important;
   }
 
   .skill-node {

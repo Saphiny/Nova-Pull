@@ -28,16 +28,16 @@ import { getThresholdMultiplier } from './prestigeEngine';
 export function isBoosterVisible(state: GameState, boosterId: BoosterTierId): boolean {
   const cfg = BOOSTER_CONFIGS[boosterId];
   if (!cfg) return false;
-  if (state.unlockedTiers.includes(boosterId)) return true;
 
   const { minLifetimeShards, minAscensions, requiredUpgradeId } = cfg.unlockCondition;
   const effectiveMinShards = minLifetimeShards * getThresholdMultiplier(state);
   const hasUpgrade = !requiredUpgradeId || (state.upgrades[requiredUpgradeId] ?? 0) > 0;
 
+  if (!hasUpgrade) return false;
+
   return (
     state.lifetimeShards >= effectiveMinShards &&
-    state.prestige.ascensionCount >= minAscensions &&
-    hasUpgrade
+    state.prestige.ascensionCount >= minAscensions
   );
 }
 

@@ -27,9 +27,19 @@ export function areUpgradeRequirementsMet(state: GameState, node: UpgradeNode): 
   return node.requires.every((reqId) => (state.upgrades[reqId] ?? 0) > 0);
 }
 
+export function isUpgradeVisible(state: GameState, node: UpgradeNode): boolean {
+  if (node.minAscensions !== undefined && state.prestige.ascensionCount < node.minAscensions) {
+    return false;
+  }
+  if (node.requiredPrestigeId && (state.upgrades[node.requiredPrestigeId] ?? 0) <= 0) {
+    return false;
+  }
+  return true;
+}
+
 export function canBuyUpgrade(state: GameState, upgradeId: string): boolean {
   const node = getUpgradeNode(upgradeId);
-  if (!node) return false;
+  if (!node || !isUpgradeVisible(state, node)) return false;
 
   const currentLevel = state.upgrades[upgradeId] ?? 0;
   if (currentLevel >= node.maxLevel) return false;

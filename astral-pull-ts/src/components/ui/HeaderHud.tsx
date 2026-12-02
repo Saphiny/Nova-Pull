@@ -1,6 +1,6 @@
 import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
-import { getUpgradeCost } from '../../engine/economyEngine';
+import { getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 
 export type ActiveTab = 'shop' | 'upgrades' | 'album' | 'prestige' | 'automation';
@@ -54,7 +54,7 @@ export function HeaderHud({
   );
 
   const hasAffordableShardUpgrade = UPGRADE_NODES.some((node) => {
-    if (node.currency !== 'shards') return false;
+    if (node.currency !== 'shards' || !isUpgradeVisible(state, node)) return false;
     const lvl = state.upgrades[node.id] ?? 0;
     if (lvl >= node.maxLevel) return false;
     const reqsOk = node.requires.every((r) => (state.upgrades[r] ?? 0) > 0);
@@ -63,7 +63,7 @@ export function HeaderHud({
   });
 
   const hasAffordablePrestigeUpgrade = UPGRADE_NODES.some((node) => {
-    if (node.currency !== 'ascensionPoints') return false;
+    if (node.currency !== 'ascensionPoints' || !isUpgradeVisible(state, node)) return false;
     const lvl = state.upgrades[node.id] ?? 0;
     if (lvl >= node.maxLevel) return false;
     const reqsOk = node.requires.every((r) => (state.upgrades[r] ?? 0) > 0);

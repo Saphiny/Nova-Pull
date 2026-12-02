@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
-import { calculateAutoIntervalMs, getUpgradeCost } from '../../engine/economyEngine';
+import { calculateAutoIntervalMs, getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 import type { UpgradeNode } from '../../types/game';
 import { formatNumber } from './HeaderHud';
 
 interface TreeNodePos {
   id: string;
-  col: 0 | 1 | 2;
+  col: 0 | 1 | 2 | 3;
   row: 0 | 1 | 2 | 3 | 4;
   shortLabel: string;
   color: string;
@@ -15,17 +15,22 @@ interface TreeNodePos {
 
 const UPGRADE_TREE_LAYOUT: TreeNodePos[] = [
   { id: 'shard_multiplier', col: 1, row: 0, shortLabel: 'Résonance', color: '#4ade80' },
+  { id: 'unlock_silver_pack', col: 3, row: 0, shortLabel: 'B. Argent', color: '#38bdf8' },
   { id: 'shard_cap_boost', col: 0, row: 1, shortLabel: 'Plafond', color: '#fbbf24' },
   { id: 'reveal_all_skill', col: 1, row: 1, shortLabel: 'Révélation', color: '#e879f9' },
   { id: 'cosmic_luck', col: 2, row: 1, shortLabel: 'Chance', color: '#38bdf8' },
+  { id: 'unlock_gold_pack', col: 3, row: 1, shortLabel: 'B. Or', color: '#fbbf24' },
   { id: 'duplicate_recycler', col: 0, row: 2, shortLabel: 'Recyclage', color: '#f59e0b' },
   { id: 'pack_breaker', col: 1, row: 2, shortLabel: 'Brise-Sceau', color: '#fb7185' },
   { id: 'pity_accelerator', col: 2, row: 2, shortLabel: 'Garantie', color: '#22d3ee' },
+  { id: 'unlock_diamond_pack', col: 3, row: 2, shortLabel: 'B. Diamant', color: '#60a5fa' },
   { id: 'set_synergy', col: 0, row: 3, shortLabel: 'Synergie', color: '#34d399' },
   { id: 'auto_tapper', col: 1, row: 3, shortLabel: 'Griffe Auto', color: '#c084fc' },
   { id: 'double_shard_chance', col: 2, row: 3, shortLabel: 'Écho ×2', color: '#fef08a' },
+  { id: 'unlock_astral_pack', col: 3, row: 3, shortLabel: 'B. Astral', color: '#e879f9' },
   { id: 'auto_opener', col: 1, row: 4, shortLabel: 'Auto-Achat', color: '#a855f7' },
   { id: 'multi_pull_discount', col: 2, row: 4, shortLabel: 'Rabais', color: '#f43f5e' },
+  { id: 'unlock_divine_pack', col: 3, row: 4, shortLabel: 'B. Divin', color: '#22d3ee' },
 ];
 
 const NODE_POS_MAP: Record<string, TreeNodePos> = Object.fromEntries(
@@ -145,6 +150,14 @@ function UpgradeSkillIcon({ id, color, locked }: { id: string; color: string; lo
           <rect x="2" y="2" width="4" height="4" fill={main} />
           <rect x="6" y="6" width="4" height="4" fill={hi} />
           <rect x="4" y="4" width="4" height="4" fill={main} />
+        </>
+      )}
+      {id.endsWith('_pack') && (
+        <>
+          <rect x="3" y="1" width="6" height="2" fill={hi} />
+          <rect x="3" y="3" width="6" height="7" fill={main} />
+          <rect x="5" y="5" width="2" height="3" fill={hi} />
+          <rect x="3" y="10" width="6" height="1" fill={hi} />
         </>
       )}
     </svg>
@@ -298,18 +311,19 @@ export function UpgradesPanel() {
         <div className="skill-tree-canvas">
           <svg
             className="skill-tree-lines"
-            viewBox="0 0 300 500"
+            viewBox="0 0 400 500"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
             {UPGRADE_TREE_LAYOUT.map((childPos) => {
               const childNode = nodeById[childPos.id];
-              if (!childNode) return null;
+              if (!childNode || !isUpgradeVisible(state, childNode)) return null;
               const to = getNodeCenter(childPos);
 
               return childNode.requires.map((parentId) => {
                 const parentPos = NODE_POS_MAP[parentId];
-                if (!parentPos) return null;
+                const parentNode = nodeById[parentId];
+                if (!parentPos || !parentNode || !isUpgradeVisible(state, parentNode)) return null;
                 const from = getNodeCenter(parentPos);
                 const parentUnlocked = (state.upgrades[parentId] ?? 0) > 0;
                 const childUnlocked = (state.upgrades[childPos.id] ?? 0) > 0;
@@ -330,10 +344,10 @@ export function UpgradesPanel() {
             })}
           </svg>
 
-          <div className="skill-tree-grid skill-tree-grid--5rows">
+          <div className="skill-tree-grid skill-tree-grid--5rows skill-tree-grid--4cols">
             {UPGRADE_TREE_LAYOUT.map((pos) => {
               const node = nodeById[pos.id];
-              if (!node) return null;
+              if (!node || !isUpgradeVisible(state, node)) return null;
 
               const level = state.upgrades[node.id] ?? 0;
               const isMax = level >= node.maxLevel;

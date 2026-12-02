@@ -87,7 +87,6 @@ export function applyAscension(state: GameState): GameState | null {
 
   const thresholdMult = getThresholdMultiplier(nextStateBase);
   const nextUnlockedTiers: BoosterTierId[] = BOOSTER_ORDER.filter((tierId) => {
-    if (state.unlockedTiers.includes(tierId)) return true;
     const cond = BOOSTER_CONFIGS[tierId].unlockCondition;
     const hasUpgrade = !cond.requiredUpgradeId || (keptUpgrades[cond.requiredUpgradeId] ?? 0) > 0;
     return (

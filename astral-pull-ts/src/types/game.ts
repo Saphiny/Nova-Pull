@@ -194,6 +194,10 @@ export interface UpgradeNode {
   maxLevel: number;
   requires: string[];
   effectPerLevel: number;
+  /** Nombre minimum d'Ascensions pour rendre le nœud visible et achetable */
+  minAscensions?: number;
+  /** ID d'un nœud de Prestige requis pour faire apparaître cette amélioration */
+  requiredPrestigeId?: string;
 }
 
 export interface PrestigeState {
