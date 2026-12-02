@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { GameProvider, useGameStore } from './store/gameState';
 import { HeaderHud, formatNumber, type ActiveTab } from './components/ui/HeaderHud';
 import { BoosterShop } from './components/ui/BoosterShop';
+import { UpgradesPanel } from './components/ui/UpgradesPanel';
 import { PrestigeTree } from './components/ui/PrestigeTree';
 import { AutomationPanel } from './components/ui/AutomationPanel';
 import { SettingsModal } from './components/ui/SettingsModal';
@@ -74,11 +75,15 @@ function PackResultModal({
   );
 }
 
-export function App() {
+function AppContent() {
+  const { state } = useGameStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>('shop');
   const [activePackResult, setActivePackResult] = useState<PackOpenResult | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
+
+  const hasPrestiged = state.prestige.ascensionCount > 0;
+  const effectiveTab: ActiveTab = activeTab === 'prestige' && !hasPrestiged ? 'shop' : activeTab;
 
   useEffect(() => {
     return subscribeMuteChange(setMutedState);
@@ -105,15 +110,7 @@ export function App() {
       if (e.key === 'Escape') {
         if (settingsOpen) setSettingsOpen(false);
         else if (activePackResult) setActivePackResult(null);
-        return;
       }
-
-      if (settingsOpen || activePackResult) return;
-
-      if (e.key === '1') setActiveTab('shop');
-      else if (e.key === '2') setActiveTab('album');
-      else if (e.key === '3') setActiveTab('prestige');
-      else if (e.key === '4') setActiveTab('automation');
     };
 
     window.addEventListener('keydown', onKeyDown);
@@ -121,11 +118,11 @@ export function App() {
   }, [settingsOpen, activePackResult]);
 
   return (
-    <GameProvider>
+    <>
       <div className="pixel-starfield" aria-hidden="true" />
       <main className="app-shell">
         <HeaderHud
-          activeTab={activeTab}
+          activeTab={effectiveTab}
           onSelectTab={setActiveTab}
           onOpenSettings={() => setSettingsOpen(true)}
           muted={muted}
@@ -133,12 +130,16 @@ export function App() {
         />
 
         <div className="app-main-content">
-          {activeTab === 'shop' && (
-            <BoosterShop onPackOpened={(result) => setActivePackResult(result)} />
+          {effectiveTab === 'shop' && (
+            <BoosterShop
+              onPackOpened={(result) => setActivePackResult(result)}
+              onPrestiged={() => setActiveTab('prestige')}
+            />
           )}
-          {activeTab === 'album' && <CardAlbum />}
-          {activeTab === 'prestige' && <PrestigeTree />}
-          {activeTab === 'automation' && <AutomationPanel />}
+          {effectiveTab === 'upgrades' && <UpgradesPanel />}
+          {effectiveTab === 'album' && <CardAlbum />}
+          {effectiveTab === 'prestige' && hasPrestiged && <PrestigeTree />}
+          {effectiveTab === 'automation' && <AutomationPanel />}
         </div>
 
         {activePackResult && (
@@ -151,6 +152,14 @@ export function App() {
 
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
       </main>
+    </>
+  );
+}
+
+export function App() {
+  return (
+    <GameProvider>
+      <AppContent />
     </GameProvider>
   );
 }

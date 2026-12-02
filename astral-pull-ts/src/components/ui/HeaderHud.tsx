@@ -3,7 +3,7 @@ import { isBoosterVisible } from '../../engine/boosterEngine';
 import { getUpgradeCost } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 
-export type ActiveTab = 'shop' | 'album' | 'prestige' | 'automation';
+export type ActiveTab = 'shop' | 'upgrades' | 'album' | 'prestige' | 'automation';
 
 export function formatNumber(value: number): string {
   if (!Number.isFinite(value)) return 'MAX';
@@ -28,11 +28,12 @@ interface HeaderHudProps {
   onToggleMute: () => void;
 }
 
-const TABS: { id: ActiveTab; label: string; keyHint: string }[] = [
-  { id: 'shop', label: 'Boutique', keyHint: '1' },
-  { id: 'album', label: 'Album', keyHint: '2' },
-  { id: 'prestige', label: 'Prestige', keyHint: '3' },
-  { id: 'automation', label: 'Automatisation', keyHint: '4' },
+const TABS: { id: ActiveTab; label: string }[] = [
+  { id: 'shop', label: 'Boutique' },
+  { id: 'upgrades', label: 'Amélio.' },
+  { id: 'album', label: 'Album' },
+  { id: 'prestige', label: 'Prestige' },
+  { id: 'automation', label: 'Auto' },
 ];
 
 export function HeaderHud({
@@ -46,20 +47,31 @@ export function HeaderHud({
 
   const threshold = ECONOMY_CONSTANTS.ASCENSION_THRESHOLD_SHARDS;
   const ascensionPct = Math.min(100, Math.round((state.runShards / threshold) * 100));
+  const hasPrestiged = state.prestige.ascensionCount > 0;
 
   const hasAffordableBooster = Object.values(BOOSTER_CONFIGS).some(
     (cfg) => isBoosterVisible(state, cfg.id) && state.shards >= cfg.costShards
   );
 
-  const hasAffordableUpgrade = UPGRADE_NODES.some((node) => {
+  const hasAffordableShardUpgrade = UPGRADE_NODES.some((node) => {
+    if (node.currency !== 'shards') return false;
     const lvl = state.upgrades[node.id] ?? 0;
     if (lvl >= node.maxLevel) return false;
     const reqsOk = node.requires.every((r) => (state.upgrades[r] ?? 0) > 0);
     if (!reqsOk) return false;
-    const cost = getUpgradeCost(node.id, lvl);
-    const bal = node.currency === 'shards' ? state.shards : state.prestige.ascensionPoints;
-    return bal >= cost;
+    return state.shards >= getUpgradeCost(node.id, lvl);
   });
+
+  const hasAffordablePrestigeUpgrade = UPGRADE_NODES.some((node) => {
+    if (node.currency !== 'ascensionPoints') return false;
+    const lvl = state.upgrades[node.id] ?? 0;
+    if (lvl >= node.maxLevel) return false;
+    const reqsOk = node.requires.every((r) => (state.upgrades[r] ?? 0) > 0);
+    if (!reqsOk) return false;
+    return state.prestige.ascensionPoints >= getUpgradeCost(node.id, lvl);
+  });
+
+  const visibleTabs = TABS.filter((tab) => tab.id !== 'prestige' || hasPrestiged);
 
   return (
     <header className="pixel-box hud-header" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -197,7 +209,7 @@ export function HeaderHud({
 
       {/* Onglets de navigation */}
       <nav className="pixel-tabs" aria-label="Navigation principale">
-        {TABS.map((tab) => {
+        {visibleTabs.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
             <button
@@ -205,18 +217,19 @@ export function HeaderHud({
               type="button"
               className={`pixel-tab ${isActive ? 'pixel-tab-active' : ''}`}
               onClick={() => onSelectTab(tab.id)}
-              title={`Raccourci : touche ${tab.keyHint}`}
             >
-              <span className="tab-key-hint" style={{ opacity: 0.6, marginRight: 5 }}>[{tab.keyHint}]</span>
               {tab.label}
               {tab.id === 'shop' && hasAffordableBooster && (
-                <span style={{ marginLeft: 6, color: '#4ade80' }}>◆</span>
+                <span style={{ marginLeft: 5, color: '#4ade80' }}>◆</span>
               )}
-              {tab.id === 'prestige' && (pendingAscensionPoints > 0 || hasAffordableUpgrade) && (
-                <span style={{ marginLeft: 6, color: '#fef08a' }}>!</span>
+              {tab.id === 'upgrades' && hasAffordableShardUpgrade && (
+                <span style={{ marginLeft: 5, color: '#38bdf8' }}>!</span>
+              )}
+              {tab.id === 'prestige' && (pendingAscensionPoints > 0 || hasAffordablePrestigeUpgrade) && (
+                <span style={{ marginLeft: 5, color: '#fef08a' }}>!</span>
               )}
               {tab.id === 'automation' && state.automationSettings.enabled && (
-                <span style={{ marginLeft: 6, color: '#4ade80' }}>●</span>
+                <span style={{ marginLeft: 5, color: '#4ade80' }}>●</span>
               )}
             </button>
           );

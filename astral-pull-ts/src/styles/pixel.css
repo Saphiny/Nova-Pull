@@ -446,6 +446,270 @@ body {
   -ms-overflow-style: none;
 }
 
+/* ---------- Cartes TCG (Album format carte Pokémon 5:7) ---------- */
+
+.tcg-card-tile {
+  aspect-ratio: 5 / 7;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px;
+  border: 4px solid #fbbf24;
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 255, 255, 0.25),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.65),
+    4px 4px 0 #000000;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left;
+  transition: transform 80ms steps(2);
+}
+
+.tcg-card-tile:hover:not(:disabled) {
+  transform: translate(-1px, -2px);
+}
+
+.tcg-card-inner {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  border: 2px solid #475569;
+  background-color: rgba(7, 11, 18, 0.72);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.tcg-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background-color: #090d16;
+  border: 2px solid #000000;
+  padding: 3px 5px;
+  min-width: 0;
+}
+
+.tcg-card-title {
+  font-family: var(--px-font-title);
+  font-size: 8px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+.tcg-card-stars {
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  flex-shrink: 0;
+}
+
+.tcg-card-artbox {
+  flex: 1 1 0;
+  min-height: 0;
+  border: 3px solid #334155;
+  box-shadow: inset 2px 2px 0 #000000, inset -2px -2px 0 rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+
+.tcg-card-artbox svg {
+  width: 78%;
+  height: 78%;
+  max-width: 96px;
+  max-height: 96px;
+}
+
+.tcg-card-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  background-color: #0b111b;
+  border: 2px solid #000000;
+  padding: 2px 5px;
+  font-size: 9px;
+}
+
+.tcg-card-rarity {
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tcg-card-tier {
+  color: var(--px-text-secondary);
+  font-size: 8px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.tcg-card-dup-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tcg-card-dup-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: var(--px-text-secondary);
+}
+
+/* ---------- Arbre de Compétences Prestige ---------- */
+
+.skill-tree-canvas {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  background-color: #080f18;
+  border: 3px solid #000000;
+  box-shadow: inset 3px 3px 0 #04080d, inset -2px -2px 0 #1e293b;
+  padding: 10px 6px;
+}
+
+.skill-tree-lines {
+  position: absolute;
+  inset: 10px 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 20px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.skill-tree-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(4, 92px);
+  align-items: center;
+  justify-items: center;
+}
+
+.skill-tree-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.skill-node {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  background-color: #132033;
+  border: 3px solid #334155;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.18), 3px 3px 0 #000000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition: transform 80ms steps(2);
+}
+
+.skill-node:hover {
+  transform: translate(-1px, -1px);
+}
+
+.skill-node--locked {
+  background-color: #0b111b;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.skill-node--ready {
+  background-color: #172e47;
+  box-shadow: 0 0 0 2px #38bdf8, 3px 3px 0 #000000;
+}
+
+.skill-node--owned {
+  background-color: #122b22;
+}
+
+.skill-node--max {
+  background-color: #36260a;
+  box-shadow: inset 2px 2px 0 #fef08a, 3px 3px 0 #000000;
+}
+
+.skill-node-lvl {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  background-color: #000000;
+  color: #f8fafc;
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 3px;
+  border: 1px solid #475569;
+}
+
+.skill-node-lock {
+  position: absolute;
+  top: 1px;
+  left: 2px;
+  font-size: 9px;
+  line-height: 1;
+}
+
+.skill-node-ping {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  background-color: #fbbf24;
+  color: #000000;
+  border: 2px solid #000000;
+  font-family: var(--px-font-title);
+  font-size: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.skill-node-caption {
+  font-family: var(--px-font-title);
+  font-size: 7px;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.skill-tooltip-card {
+  position: fixed;
+  left: 50%;
+  bottom: 66px;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px));
+  padding: 10px 12px;
+  z-index: 120;
+  pointer-events: none;
+  background-color: #0d1626;
+}
+
 /* ---------- Layout & Responsive Mobile ---------- */
 
 .app-shell {
@@ -462,7 +726,7 @@ body {
 
 .grid-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
   gap: 14px;
   min-width: 0;
   max-width: 100%;
@@ -655,8 +919,25 @@ body {
   }
 
   .album-card-tile {
-    padding: 8px !important;
-    gap: 6px !important;
+    padding: 4px !important;
+  }
+
+  .tcg-card-inner {
+    padding: 4px !important;
+    gap: 3px !important;
+  }
+
+  .tcg-card-title {
+    font-size: 7px !important;
+  }
+
+  .skill-tree-grid {
+    grid-template-rows: repeat(4, 78px) !important;
+  }
+
+  .skill-node {
+    width: 48px !important;
+    height: 48px !important;
   }
 
   .grid-cards {

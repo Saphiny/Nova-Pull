@@ -7,6 +7,7 @@ import { formatNumber } from './HeaderHud';
 
 interface BoosterShopProps {
   onPackOpened: (result: PackOpenResult) => void;
+  onPrestiged?: () => void;
 }
 
 type PullQuantity = 1 | 5 | 10 | 30;
@@ -56,9 +57,12 @@ function formatEta(missingShards: number, shardsPerSecond: number): string {
   return `~${hr}h ${min % 60}m`;
 }
 
-export function BoosterShop({ onPackOpened }: BoosterShopProps) {
-  const { state, shardsPerSecond, actions } = useGameStore();
+export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
+  const { state, shardsPerSecond, pendingAscensionPoints, actions } = useGameStore();
   const [pullQty, setPullQty] = useState<PullQuantity>(1);
+  const [confirmPrestige, setConfirmPrestige] = useState(false);
+
+  const canPrestige = pendingAscensionPoints >= 1;
 
   const allSorted = Object.values(BOOSTER_CONFIGS).sort((a, b) => a.tierIndex - b.tierIndex);
   const visibleBoosters = allSorted.filter((cfg) => isBoosterVisible(state, cfg.id));
@@ -67,6 +71,19 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
   const showMysteriousHint =
     nextHidden !== undefined &&
     isNextTierClose(state.lifetimeShards, state.prestige.ascensionCount, nextHidden);
+
+  const handlePrestigeClick = () => {
+    if (!canPrestige) return;
+    if (!confirmPrestige) {
+      setConfirmPrestige(true);
+      return;
+    }
+    const ok = actions.triggerAscension();
+    setConfirmPrestige(false);
+    if (ok) {
+      onPrestiged?.();
+    }
+  };
 
   const handleBuy = (cfg: BoosterConfig) => {
     const first = actions.buyAndOpenBooster(cfg.id, false);
@@ -103,9 +120,28 @@ export function BoosterShop({ onPackOpened }: BoosterShopProps) {
           </span>
         </div>
 
-        {/* Sélecteur de quantité d'ouverture */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span className="shop-qty-label" style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>TIRAGE :</span>
+        {/* Bouton Prestige (grisé jusqu'à 1 PP) + Sélecteur de quantité */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={`pixel-btn pixel-btn-sm ${canPrestige ? 'pixel-btn-gold' : ''}`}
+            disabled={!canPrestige}
+            onClick={handlePrestigeClick}
+            onBlur={() => setConfirmPrestige(false)}
+            title={
+              canPrestige
+                ? `Déclencher un Prestige pour gagner +${formatNumber(pendingAscensionPoints)} PP`
+                : 'Atteignez 1 Point de Prestige pour débloquer le Prestige'
+            }
+          >
+            {confirmPrestige
+              ? `Confirmer (+${formatNumber(pendingAscensionPoints)} PP)`
+              : canPrestige
+                ? `★ Prestige (+${formatNumber(pendingAscensionPoints)} PP)`
+                : '★ Prestige (0 PP)'}
+          </button>
+
+          <span className="shop-qty-label" style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 4 }}>TIRAGE :</span>
           {([1, 5, 10, 30] as PullQuantity[]).map((qty) => (
             <button
               key={qty}

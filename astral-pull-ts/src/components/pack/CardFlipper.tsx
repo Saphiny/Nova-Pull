@@ -273,7 +273,7 @@ export function CardFlipper({
                     <CardBack edgePeekColor={card.edgePeekColor} />
                   ) : (
                     <div
-                      className={`px-card-flipped${isDualBorder ? ' px-card-dual-border' : ''}`}
+                      className={`px-card-flipped tcg-pull-card${isDualBorder ? ' px-card-dual-border' : ''}`}
                       style={
                         {
                           position: 'relative',
@@ -313,8 +313,8 @@ export function CardFlipper({
                               position: 'absolute',
                               top: 2,
                               left: 2,
-                              width: 6,
-                              height: 6,
+                              width: 5,
+                              height: 5,
                               backgroundColor: rarityMeta.secondaryColor ?? rarityMeta.color,
                               border: '1px solid #000000',
                               zIndex: 6,
@@ -326,8 +326,8 @@ export function CardFlipper({
                               position: 'absolute',
                               top: 2,
                               right: 2,
-                              width: 6,
-                              height: 6,
+                              width: 5,
+                              height: 5,
                               backgroundColor: rarityMeta.secondaryColor ?? rarityMeta.color,
                               border: '1px solid #000000',
                               zIndex: 6,
@@ -339,181 +339,83 @@ export function CardFlipper({
                       {/* Reflet holographique pixelisé pour Épique+ */}
                       {isHolo && <div className="px-holo-sheen" aria-hidden="true" />}
 
-                      {/* En-tête : Rareté, étoiles & Badges */}
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, zIndex: 3 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 4,
-                            backgroundColor: '#000000cc',
-                            border: `2px solid ${rarityMeta.color}`,
-                            padding: '3px 5px',
-                          }}
+                      {/* Bandeau supérieur façon carte TCG : Nom + Étoiles */}
+                      <div className="tcg-pull-header" style={{ zIndex: 3, borderColor: rarityMeta.color }}>
+                        <span className="px-card-name tcg-pull-name" title={card.definition.name}>
+                          {card.definition.name}
+                        </span>
+                        <span
+                          className="tcg-pull-stars"
+                          style={{ color: rarityMeta.secondaryColor ?? rarityMeta.color }}
                         >
-                          <span
-                            style={{
-                              fontFamily: 'var(--px-font-title)',
-                              fontSize: 7,
-                              color: rarityMeta.color,
-                              textTransform: 'uppercase',
-                            }}
-                          >
-                            {rarityMeta.label}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: 9,
-                              color: rarityMeta.secondaryColor ?? rarityMeta.color,
-                              letterSpacing: 1,
-                            }}
-                          >
-                            {'★'.repeat(Math.min(5, rarityMeta.order))}
-                          </span>
-                        </div>
-
-                        {(card.isNew || card.isFirstRarityDiscovery) && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                            {card.isNew && (
-                              <span
-                                className="px-badge-pop"
-                                style={{
-                                  fontFamily: 'var(--px-font-title)',
-                                  fontSize: 8,
-                                  backgroundColor: '#16a34a',
-                                  color: '#ffffff',
-                                  border: '2px solid #000000',
-                                  padding: '2px 5px',
-                                }}
-                              >
-                                NOUVEAU !
-                              </span>
-                            )}
-
-                            {card.isFirstRarityDiscovery && (
-                              <span
-                                className="px-badge-pop"
-                                style={{
-                                  fontFamily: 'var(--px-font-title)',
-                                  fontSize: 7,
-                                  backgroundColor: '#7e22ce',
-                                  color: '#fef08a',
-                                  border: '2px solid #000000',
-                                  padding: '2px 5px',
-                                }}
-                              >
-                                RARETÉ !
-                              </span>
-                            )}
-                          </div>
-                        )}
+                          {'★'.repeat(Math.min(5, rarityMeta.order))}
+                        </span>
                       </div>
 
-                      {/* Illustration encadrée pour Commune -> Épique */}
+                      {/* Cadre d'illustration (ou espace Full Art) */}
                       {!isFullArt ? (
-                        <div className="px-card-art-wrap" style={{ display: 'flex', justifyContent: 'center', zIndex: 3 }}>
+                        <div
+                          className="px-card-art-wrap tcg-pull-artbox"
+                          style={{ borderColor: rarityMeta.color, zIndex: 3 }}
+                        >
                           <CardIllustrationSvg definition={card.definition} />
+                          {(card.isNew || card.isFirstRarityDiscovery) && (
+                            <span
+                              className="px-badge-pop tcg-pull-new-badge"
+                              style={{
+                                backgroundColor: card.isFirstRarityDiscovery ? '#7e22ce' : '#16a34a',
+                                color: card.isFirstRarityDiscovery ? '#fef08a' : '#ffffff',
+                              }}
+                            >
+                              {card.isFirstRarityDiscovery ? 'RARETÉ!' : 'NEW!'}
+                            </span>
+                          )}
                         </div>
                       ) : (
-                        <div className="px-card-fullart-spacer" style={{ flex: 1 }} />
+                        <div className="px-card-fullart-spacer" style={{ flex: 1, position: 'relative', zIndex: 3 }}>
+                          {(card.isNew || card.isFirstRarityDiscovery) && (
+                            <span
+                              className="px-badge-pop tcg-pull-new-badge"
+                              style={{
+                                backgroundColor: card.isFirstRarityDiscovery ? '#7e22ce' : '#16a34a',
+                                color: card.isFirstRarityDiscovery ? '#fef08a' : '#ffffff',
+                              }}
+                            >
+                              {card.isFirstRarityDiscovery ? 'RARETÉ!' : 'NEW!'}
+                            </span>
+                          )}
+                        </div>
                       )}
 
-                      {/* Nom, Description & Pied de carte (fond sombre lisible en Full Art) */}
+                      {/* Bas de carte TCG : Ruban rareté + texte tronqué + stats */}
                       <div
+                        className="tcg-pull-footer"
                         style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 5,
                           zIndex: 3,
-                          backgroundColor: isFullArt ? '#000000cc' : 'transparent',
-                          border: isFullArt ? `2px solid ${rarityMeta.color}` : 'none',
-                          padding: isFullArt ? 6 : 0,
+                          backgroundColor: isFullArt ? '#000000d9' : '#090d16cc',
+                          borderColor: rarityMeta.color,
                         }}
                       >
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                          <div
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'baseline',
-                              gap: 4,
-                            }}
-                          >
-                            <div
-                              className="px-card-name"
-                              style={{
-                                fontFamily: 'var(--px-font-title)',
-                                fontSize: 9,
-                                color: '#f8fafc',
-                                lineHeight: 1.3,
-                              }}
-                            >
-                              {card.definition.name}
-                            </div>
-                            <span style={{ fontSize: 10, color: '#cbd5e1', flexShrink: 0 }}>
-                              x{card.newCount}
-                            </span>
-                          </div>
-                          <div
-                            className="px-card-flavor"
-                            style={{
-                              fontSize: 10,
-                              color: '#cbd5e1',
-                              lineHeight: 1.25,
-                            }}
-                          >
-                            {card.definition.flavorText}
-                          </div>
+                        <div className="tcg-pull-ribbon">
+                          <span style={{ color: rarityMeta.color, fontWeight: 700, textTransform: 'uppercase' }}>
+                            {rarityMeta.label}
+                          </span>
+                          <span style={{ color: '#cbd5e1' }}>×{card.newCount}</span>
                         </div>
 
-                        <div
-                          style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 4,
-                            borderTop: '2px solid #1e293b',
-                            paddingTop: 5,
-                          }}
-                        >
-                          {card.shardsEarned > 0 && (
-                            <div
-                              className="px-badge-pop"
-                              style={{
-                                fontFamily: 'var(--px-font-title)',
-                                fontSize: 8,
-                                backgroundColor: '#0369a1',
-                                color: '#fef08a',
-                                border: '2px solid #000000',
-                                padding: '3px 5px',
-                                textAlign: 'center',
-                              }}
-                            >
-                              +{card.shardsEarned} Éclats
-                            </div>
-                          )}
+                        <div className="px-card-flavor tcg-pull-flavor">
+                          {card.definition.flavorText}
+                        </div>
 
-                          {card.isCappedDuplicate && (
-                            <div
-                              className="px-badge-pop"
-                              style={{
-                                fontFamily: 'var(--px-font-title)',
-                                fontSize: 7,
-                                backgroundColor: '#b45309',
-                                color: '#ffffff',
-                                border: '2px solid #000000',
-                                padding: '3px 5px',
-                                textAlign: 'center',
-                              }}
-                            >
-                              MAX - Bonus recyclage
-                            </div>
-                          )}
-
-                          {card.shardsEarned === 0 && !card.isCappedDuplicate && (
-                            <div style={{ fontSize: 10, color: '#94a3b8', textAlign: 'right' }}>
-                              +{formatNumber(card.definition.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)} Éclat/s
-                            </div>
+                        <div className="tcg-pull-stat">
+                          {card.shardsEarned > 0 ? (
+                            <span style={{ color: '#fef08a', fontWeight: 700 }}>
+                              +{formatNumber(card.shardsEarned)} ◆{card.isCappedDuplicate ? ' MAX' : ''}
+                            </span>
+                          ) : (
+                            <span style={{ color: '#4ade80' }}>
+                              +{formatNumber(card.definition.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)} ◆/s
+                            </span>
                           )}
                         </div>
                       </div>

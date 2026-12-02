@@ -1,63 +1,166 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
 import { getUpgradeCost } from '../../engine/economyEngine';
 import { calculateGlobalPrestigeMultiplier } from '../../engine/prestigeEngine';
 import { useGameStore } from '../../store/gameState';
-import type { UpgradeCategory, UpgradeNode } from '../../types/game';
+import type { UpgradeNode } from '../../types/game';
 import { formatNumber } from './HeaderHud';
 
-const CATEGORY_LABELS: Record<UpgradeCategory, { label: string; color: string }> = {
-  economy: { label: 'Économie', color: 'var(--px-accent-green)' },
-  luck: { label: 'Chance', color: 'var(--px-accent-primary)' },
-  automation: { label: 'Auto', color: 'var(--px-accent-purple)' },
-  cap: { label: 'Plafond', color: 'var(--px-accent-gold)' },
-  prestige: { label: 'Prestige', color: '#fb7185' },
-};
+interface TreeNodePos {
+  id: string;
+  col: 0 | 1 | 2;
+  row: 0 | 1 | 2 | 3;
+  shortLabel: string;
+  color: string;
+}
 
-function formatUpgradeEffect(node: UpgradeNode, level: number): string {
+const TREE_LAYOUT: TreeNodePos[] = [
+  { id: 'prestige_shard_mult', col: 1, row: 0, shortLabel: 'Harmonie', color: '#fbbf24' },
+  { id: 'limit_break_1', col: 0, row: 1, shortLabel: 'Plafond', color: '#4ade80' },
+  { id: 'unlock_diamond', col: 1, row: 1, shortLabel: 'Diamant', color: '#60a5fa' },
+  { id: 'prestige_luck', col: 2, row: 1, shortLabel: 'Chance', color: '#38bdf8' },
+  { id: 'unlock_astral', col: 1, row: 2, shortLabel: 'Astral', color: '#e879f9' },
+  { id: 'prestige_threshold_reduction', col: 2, row: 2, shortLabel: 'Seuils', color: '#fb7185' },
+  { id: 'unlock_divine', col: 1, row: 3, shortLabel: 'Divin', color: '#22d3ee' },
+];
+
+const NODE_POS_MAP: Record<string, TreeNodePos> = Object.fromEntries(
+  TREE_LAYOUT.map((p) => [p.id, p])
+);
+
+function getNodeCenter(pos: TreeNodePos): { x: number; y: number } {
+  return {
+    x: pos.col * 100 + 50,
+    y: pos.row * 100 + 50,
+  };
+}
+
+function SkillNodeIcon({ id, color, locked }: { id: string; color: string; locked: boolean }) {
+  const main = locked ? '#475569' : color;
+  const hi = locked ? '#64748b' : '#ffffff';
+
+  return (
+    <svg
+      width="26"
+      height="26"
+      viewBox="0 0 12 12"
+      className="pixelated"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {id === 'prestige_shard_mult' && (
+        <>
+          <rect x="5" y="1" width="2" height="10" fill={main} />
+          <rect x="1" y="5" width="10" height="2" fill={main} />
+          <rect x="3" y="3" width="6" height="6" fill={main} />
+          <rect x="5" y="5" width="2" height="2" fill={hi} />
+        </>
+      )}
+      {id === 'limit_break_1' && (
+        <>
+          <rect x="5" y="1" width="2" height="2" fill={hi} />
+          <rect x="3" y="3" width="6" height="2" fill={main} />
+          <rect x="2" y="5" width="8" height="2" fill={main} />
+          <rect x="4" y="7" width="4" height="4" fill={main} />
+        </>
+      )}
+      {id === 'prestige_luck' && (
+        <>
+          <rect x="4" y="2" width="4" height="2" fill={main} />
+          <rect x="2" y="4" width="8" height="4" fill={main} />
+          <rect x="4" y="8" width="4" height="2" fill={main} />
+          <rect x="5" y="5" width="2" height="2" fill={hi} />
+          <rect x="2" y="2" width="1" height="1" fill={hi} />
+          <rect x="9" y="9" width="1" height="1" fill={hi} />
+        </>
+      )}
+      {id === 'prestige_threshold_reduction' && (
+        <>
+          <rect x="2" y="1" width="8" height="2" fill={main} />
+          <rect x="4" y="3" width="4" height="2" fill={hi} />
+          <rect x="5" y="5" width="2" height="2" fill={main} />
+          <rect x="4" y="7" width="4" height="2" fill={hi} />
+          <rect x="2" y="9" width="8" height="2" fill={main} />
+        </>
+      )}
+      {id === 'unlock_diamond' && (
+        <>
+          <rect x="5" y="1" width="2" height="2" fill={hi} />
+          <rect x="3" y="3" width="6" height="2" fill={main} />
+          <rect x="1" y="5" width="10" height="2" fill={main} />
+          <rect x="3" y="7" width="6" height="2" fill={main} />
+          <rect x="5" y="9" width="2" height="2" fill={main} />
+          <rect x="5" y="4" width="2" height="3" fill={hi} />
+        </>
+      )}
+      {id === 'unlock_astral' && (
+        <>
+          <rect x="3" y="1" width="6" height="2" fill={main} />
+          <rect x="1" y="3" width="2" height="6" fill={main} />
+          <rect x="9" y="3" width="2" height="6" fill={main} />
+          <rect x="3" y="9" width="6" height="2" fill={main} />
+          <rect x="4" y="4" width="4" height="4" fill={hi} />
+          <rect x="5" y="5" width="2" height="2" fill={main} />
+        </>
+      )}
+      {id === 'unlock_divine' && (
+        <>
+          <rect x="4" y="1" width="4" height="1" fill={hi} />
+          <rect x="1" y="4" width="3" height="2" fill={main} />
+          <rect x="8" y="4" width="3" height="2" fill={main} />
+          <rect x="2" y="6" width="2" height="2" fill={main} />
+          <rect x="8" y="6" width="2" height="2" fill={main} />
+          <rect x="4" y="3" width="4" height="7" fill={main} />
+          <rect x="5" y="4" width="2" height="4" fill={hi} />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function formatPrestigeEffect(node: UpgradeNode, level: number): string {
   switch (node.id) {
-    case 'shard_multiplier': {
+    case 'prestige_shard_mult': {
       const mult = Math.pow(1 + node.effectPerLevel, level);
-      return `+${Math.round(node.effectPerLevel * 100)}%/niv (Actuel : ×${mult.toFixed(2)})`;
-    }
-    case 'cosmic_luck': {
-      const bonus = level * node.effectPerLevel * 100;
-      return `+${Math.round(node.effectPerLevel * 100)}%/niv (Actuel : +${bonus.toFixed(0)}%)`;
-    }
-    case 'auto_opener': {
-      if (level === 0) return `Débloque l’auto-ouverture (-${node.effectPerLevel}ms/niv)`;
-      const interval = Math.max(
-        ECONOMY_CONSTANTS.MIN_AUTO_INTERVAL_MS,
-        ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS - (level - 1) * node.effectPerLevel
-      );
-      return `-${node.effectPerLevel}ms/niv (Intervalle : ${(interval / 1000).toFixed(1)}s)`;
+      return `Actuel : ×${mult.toFixed(2)} Éclats`;
     }
     case 'limit_break_1':
-      return `+${node.effectPerLevel} doublons max (Actuel : +${level * node.effectPerLevel})`;
+      return `Actuel : +${level * node.effectPerLevel} doublons max`;
+    case 'prestige_luck':
+      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% chance`;
+    case 'prestige_threshold_reduction': {
+      const red = Math.round((1 - Math.pow(1 - node.effectPerLevel, level)) * 100);
+      return `Actuel : -${red}% seuils`;
+    }
     default:
-      return level > 0 ? 'Effet actif' : 'Déblocage permanent';
+      return level > 0 ? 'Débloqué !' : 'Non débloqué';
   }
 }
 
 export function PrestigeTree() {
   const { state, pendingAscensionPoints, actions } = useGameStore();
   const [confirmAscend, setConfirmAscend] = useState(false);
+  const [inspectedId, setInspectedId] = useState<string | null>(null);
 
-  const threshold = ECONOMY_CONSTANTS.ASCENSION_THRESHOLD_SHARDS;
-  const runProgressPct = Math.min(100, Math.round((state.runShards / threshold) * 100));
+  const holdTimerRef = useRef<number | null>(null);
+  const didLongPressRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    return () => {
+      if (holdTimerRef.current !== null) {
+        window.clearTimeout(holdTimerRef.current);
+      }
+    };
+  }, []);
+
+  const prestigeNodes = UPGRADE_NODES.filter((n) => n.currency === 'ascensionPoints');
+  const nodeById = Object.fromEntries(prestigeNodes.map((n) => [n.id, n]));
+
   const projectedTotalPP = state.prestige.totalAscensionPointsEarned + pendingAscensionPoints;
   const projectedMult = calculateGlobalPrestigeMultiplier(projectedTotalPP);
 
-  const shardUpgrades = UPGRADE_NODES.filter((n) => n.currency === 'shards');
-  const prestigeCapUpgrades = UPGRADE_NODES.filter(
-    (n) => n.currency === 'ascensionPoints' && n.category !== 'prestige'
-  );
-  const prestigeChainIds = ['unlock_diamond', 'unlock_astral', 'unlock_divine'];
-  const prestigeChainNodes = prestigeChainIds
-    .map((id) => UPGRADE_NODES.find((n) => n.id === id))
-    .filter((n): n is UpgradeNode => Boolean(n));
-
   const handleAscend = () => {
+    if (pendingAscensionPoints < 1) return;
     if (!confirmAscend) {
       setConfirmAscend(true);
       return;
@@ -66,177 +169,77 @@ export function PrestigeTree() {
     setConfirmAscend(false);
   };
 
-  const handleBuyMax = (node: UpgradeNode) => {
-    let lvl = state.upgrades[node.id] ?? 0;
-    let remainingBalance = node.currency === 'shards' ? state.shards : state.prestige.ascensionPoints;
-    while (lvl < node.maxLevel) {
-      const cost = getUpgradeCost(node.id, lvl);
-      if (remainingBalance < cost) break;
-      const ok = actions.buyUpgrade(node.id);
-      if (!ok) break;
-      remainingBalance -= cost;
-      lvl += 1;
+  const handleNodePointerEnter = (id: string, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse') {
+      setInspectedId(id);
     }
   };
 
-  const renderNode = (node: UpgradeNode, extraClass = '') => {
-    const level = state.upgrades[node.id] ?? 0;
-    const isMax = level >= node.maxLevel;
-    const cost = getUpgradeCost(node.id, level);
-    const requiresMet = node.requires.every((reqId) => (state.upgrades[reqId] ?? 0) > 0);
-    const balance = node.currency === 'shards' ? state.shards : state.prestige.ascensionPoints;
-    const canAfford = !isMax && requiresMet && balance >= cost;
-    const cat = CATEGORY_LABELS[node.category];
-    const lvlPct = Math.round((level / node.maxLevel) * 100);
-    const showMaxBtn = node.maxLevel > 1 && !isMax && requiresMet;
-
-    return (
-      <article
-        key={node.id}
-        className={`pixel-box-alt ${extraClass}`}
-        style={{
-          padding: 14,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          gap: 10,
-          opacity: requiresMet ? 1 : 0.65,
-          borderColor: level > 0 && isMax ? 'var(--px-accent-gold)' : '#000000',
-        }}
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-            <span className="pixel-badge" style={{ color: cat.color }}>
-              {cat.label}
-            </span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: isMax ? 'var(--px-accent-gold)' : 'var(--px-text-primary)' }}>
-              Niv. {level} / {node.maxLevel}
-            </span>
-          </div>
-
-          <h3 style={{ fontSize: 12, color: 'var(--px-text-primary)' }}>{node.name}</h3>
-          <p style={{ margin: 0, fontSize: 12, color: 'var(--px-text-secondary)' }}>{node.description}</p>
-
-          <div className="pixel-progress-track">
-            <div
-              className="pixel-progress-fill"
-              style={{
-                width: `${lvlPct}%`,
-                backgroundColor: isMax ? 'var(--px-accent-gold)' : cat.color,
-              }}
-            />
-          </div>
-
-          <div className="pixel-inset" style={{ padding: '6px 8px', fontSize: 11, color: 'var(--px-accent-green)' }}>
-            {formatUpgradeEffect(node, level)}
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          {isMax ? (
-            <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)' }}>
-              NIVEAU MAX
-            </span>
-          ) : !requiresMet ? (
-            <span style={{ fontSize: 11, color: 'var(--px-accent-red)' }}>
-              Prérequis verrouillé
-            </span>
-          ) : (
-            <div>
-              <div style={{ fontSize: 10, color: 'var(--px-text-secondary)' }}>COÛT</div>
-              <div
-                style={{
-                  fontSize: 14,
-                  fontWeight: 700,
-                  color: canAfford
-                    ? node.currency === 'shards'
-                      ? 'var(--px-accent-primary)'
-                      : 'var(--px-accent-gold)'
-                    : 'var(--px-accent-red)',
-                }}
-              >
-                {node.currency === 'shards' ? `◆ ${formatNumber(cost)}` : `✦ ${formatNumber(cost)} PP`}
-              </div>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', gap: 6 }}>
-            {showMaxBtn && (
-              <button
-                type="button"
-                className="pixel-btn pixel-btn-sm"
-                disabled={!canAfford}
-                onClick={() => handleBuyMax(node)}
-                title="Acheter autant de niveaux que possible"
-              >
-                Max
-              </button>
-            )}
-            <button
-              type="button"
-              className={`pixel-btn pixel-btn-sm ${
-                canAfford ? (node.currency === 'shards' ? 'pixel-btn-primary' : 'pixel-btn-gold') : ''
-              }`}
-              disabled={!canAfford}
-              onClick={() => actions.buyUpgrade(node.id)}
-            >
-              {isMax ? 'MAX' : '+1'}
-            </button>
-          </div>
-        </div>
-      </article>
-    );
+  const handleNodePointerLeave = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse') {
+      setInspectedId(null);
+    }
   };
 
+  const handleNodePointerDown = (id: string, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse') return;
+    didLongPressRef.current = false;
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+    }
+    holdTimerRef.current = window.setTimeout(() => {
+      didLongPressRef.current = true;
+      setInspectedId(id);
+    }, 180);
+  };
+
+  const handleNodePointerUp = (node: UpgradeNode, e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === 'mouse') {
+      actions.buyUpgrade(node.id);
+      return;
+    }
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (didLongPressRef.current) {
+      didLongPressRef.current = false;
+      setInspectedId(null);
+      return;
+    }
+    // Tap rapide sur mobile : achète si possible, sinon affiche brièvement la fiche
+    const bought = actions.buyUpgrade(node.id);
+    if (!bought) {
+      setInspectedId(node.id);
+    }
+  };
+
+  const handleNodePointerCancel = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    didLongPressRef.current = false;
+    setInspectedId(null);
+  };
+
+  const inspectedNode = inspectedId ? nodeById[inspectedId] : null;
+  const inspectedPos = inspectedId ? NODE_POS_MAP[inspectedId] : null;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Panneau d'Ascension */}
-      <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {/* En-tête compact Prestige & Ascension */}
+      <section className="pixel-box" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ fontSize: 14, color: 'var(--px-accent-gold)' }}>ASCENSION & PRESTIGE</h2>
-          <span className="pixel-badge" style={{ color: 'var(--px-accent-purple)' }}>
-            Multiplicateur Global : ×{state.prestige.globalMultiplier.toFixed(2)}
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-            gap: 12,
-          }}
-        >
-          <div className="pixel-inset" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-              ÉCLATS DE LA RUN ({formatNumber(state.runShards)} / {formatNumber(threshold)})
-            </div>
-            <div className="pixel-progress-track">
-              <div
-                className="pixel-progress-fill"
-                style={{ width: `${runProgressPct}%`, backgroundColor: 'var(--px-accent-purple)' }}
-              />
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--px-text-muted)' }}>
-              Seuil minimum : {formatNumber(threshold)} ◆ sur cette run
+          <div>
+            <h2 style={{ fontSize: 13, color: 'var(--px-accent-gold)' }}>ARBRE DE PRESTIGE</h2>
+            <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', marginTop: 2 }}>
+              PP dispos : <strong style={{ color: 'var(--px-accent-gold)' }}>✦ {formatNumber(state.prestige.ascensionPoints)}</strong>
+              {' · '}Mult : <strong style={{ color: 'var(--px-accent-purple)' }}>×{state.prestige.globalMultiplier.toFixed(2)}</strong>
             </div>
           </div>
 
-          <div className="pixel-inset" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>GAIN PRÉVISIONNEL</div>
-            <div style={{ fontSize: 18, fontWeight: 700, color: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-text-muted)' }}>
-              +{formatNumber(pendingAscensionPoints)} PP
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--px-accent-green)' }}>
-              Nouveau multiplicateur : ×{projectedMult.toFixed(2)}
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <span style={{ fontSize: 12, color: 'var(--px-text-secondary)' }}>
-            L’Ascension réinitialise vos Éclats et améliorations de run, mais conserve vos PP, nœuds de Prestige et votre Album.
-          </span>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
             {confirmAscend && (
               <button
                 type="button"
@@ -248,65 +251,189 @@ export function PrestigeTree() {
             )}
             <button
               type="button"
-              className={`pixel-btn ${pendingAscensionPoints > 0 ? 'pixel-btn-gold' : ''}`}
-              disabled={pendingAscensionPoints <= 0}
+              className={`pixel-btn pixel-btn-sm ${pendingAscensionPoints >= 1 ? 'pixel-btn-gold' : ''}`}
+              disabled={pendingAscensionPoints < 1}
               onClick={handleAscend}
+              title={`Gain : +${formatNumber(pendingAscensionPoints)} PP (×${projectedMult.toFixed(2)})`}
             >
               {confirmAscend
-                ? `Confirmer Ascension (+${formatNumber(pendingAscensionPoints)} PP)`
-                : `Ascension (+${formatNumber(pendingAscensionPoints)} PP)`}
+                ? `Confirmer (+${formatNumber(pendingAscensionPoints)} PP)`
+                : pendingAscensionPoints >= 1
+                  ? `★ Ascension (+${formatNumber(pendingAscensionPoints)} PP)`
+                  : `Ascension (${Math.min(100, Math.round((state.runShards / ECONOMY_CONSTANTS.ASCENSION_THRESHOLD_SHARDS) * 100))}%)`}
             </button>
           </div>
         </div>
       </section>
 
-      {/* Arbre de Prestige connecté (Points d'Ascension) */}
-      <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ fontSize: 14, color: 'var(--px-accent-gold)' }}>ARBRE DE PRESTIGE (PP)</h2>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
-            Disponible : ✦ {formatNumber(state.prestige.ascensionPoints)} PP
-          </span>
+      {/* Arbre de compétences interactif */}
+      <section
+        className="pixel-box"
+        style={{
+          padding: 12,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 10,
+          position: 'relative',
+        }}
+      >
+        <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
+          PC : survoler pour les détails · Mobile : maintenir appuyé · Cliquer pour acheter
         </div>
 
-        <div style={{ fontSize: 11, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
-          Branche des Paliers Cosmiques (Progression séquentielle)
+        {/* Graphe 3 colonnes × 4 rangées avec connecteurs SVG */}
+        <div className="skill-tree-canvas">
+          <svg
+            className="skill-tree-lines"
+            viewBox="0 0 300 400"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {TREE_LAYOUT.map((childPos) => {
+              const childNode = nodeById[childPos.id];
+              if (!childNode) return null;
+              const to = getNodeCenter(childPos);
+
+              return childNode.requires.map((parentId) => {
+                const parentPos = NODE_POS_MAP[parentId];
+                if (!parentPos) return null;
+                const from = getNodeCenter(parentPos);
+                const parentUnlocked = (state.upgrades[parentId] ?? 0) > 0;
+                const childUnlocked = (state.upgrades[childPos.id] ?? 0) > 0;
+                const midY = (from.y + to.y) / 2;
+
+                return (
+                  <path
+                    key={`${parentId}-${childPos.id}`}
+                    d={`M ${from.x} ${from.y} L ${from.x} ${midY} L ${to.x} ${midY} L ${to.x} ${to.y}`}
+                    fill="none"
+                    stroke={childUnlocked ? '#fbbf24' : parentUnlocked ? '#38bdf8' : '#334155'}
+                    strokeWidth={childUnlocked ? 5 : 4}
+                    strokeDasharray={parentUnlocked ? undefined : '6 6'}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                );
+              });
+            })}
+          </svg>
+
+          <div className="skill-tree-grid">
+            {TREE_LAYOUT.map((pos) => {
+              const node = nodeById[pos.id];
+              if (!node) return null;
+
+              const level = state.upgrades[node.id] ?? 0;
+              const isMax = level >= node.maxLevel;
+              const requiresMet = node.requires.every((reqId) => (state.upgrades[reqId] ?? 0) > 0);
+              const cost = getUpgradeCost(node.id, level);
+              const canAfford = !isMax && requiresMet && state.prestige.ascensionPoints >= cost;
+
+              const stateClass = isMax
+                ? 'skill-node--max'
+                : level > 0
+                  ? 'skill-node--owned'
+                  : canAfford
+                    ? 'skill-node--ready'
+                    : requiresMet
+                      ? 'skill-node--available'
+                      : 'skill-node--locked';
+
+              return (
+                <div
+                  key={node.id}
+                  className="skill-tree-cell"
+                  style={{ gridColumn: pos.col + 1, gridRow: pos.row + 1 }}
+                >
+                  <button
+                    type="button"
+                    className={`skill-node ${stateClass}`}
+                    style={{ borderColor: isMax ? '#fbbf24' : requiresMet ? pos.color : '#1e293b' }}
+                    onPointerEnter={(e) => handleNodePointerEnter(node.id, e)}
+                    onPointerLeave={handleNodePointerLeave}
+                    onPointerDown={(e) => handleNodePointerDown(node.id, e)}
+                    onPointerUp={(e) => handleNodePointerUp(node, e)}
+                    onPointerCancel={handleNodePointerCancel}
+                    onContextMenu={(e) => e.preventDefault()}
+                    aria-label={`${node.name} (${level}/${node.maxLevel})`}
+                  >
+                    <SkillNodeIcon id={node.id} color={pos.color} locked={!requiresMet} />
+                    <span className="skill-node-lvl">
+                      {level}/{node.maxLevel}
+                    </span>
+                    {!requiresMet && <span className="skill-node-lock">🔒</span>}
+                    {canAfford && <span className="skill-node-ping">!</span>}
+                  </button>
+                  <span
+                    className="skill-node-caption"
+                    style={{ color: requiresMet ? pos.color : 'var(--px-text-muted)' }}
+                  >
+                    {pos.shortLabel}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        <div className="prestige-chain">
-          {prestigeChainNodes.map((node, index) => {
-            const isUnlocked = (state.upgrades[node.id] ?? 0) > 0;
-            return (
-              <div key={node.id} style={{ display: 'flex', alignItems: 'stretch', flex: '1 1 240px' }}>
-                {renderNode(node, 'prestige-chain-node')}
-                {index < prestigeChainNodes.length - 1 && (
-                  <div className="prestige-chain-link" aria-hidden="true">
-                    <div className={`prestige-chain-bar ${isUnlocked ? 'prestige-chain-bar-active' : ''}`} />
-                  </div>
+
+        {/* Infobulle flottante / fixe au survol (PC) ou maintien du doigt (mobile) */}
+        {inspectedNode && inspectedPos && (() => {
+          const level = state.upgrades[inspectedNode.id] ?? 0;
+          const isMax = level >= inspectedNode.maxLevel;
+          const requiresMet = inspectedNode.requires.every((r) => (state.upgrades[r] ?? 0) > 0);
+          const cost = getUpgradeCost(inspectedNode.id, level);
+          const canAfford = !isMax && requiresMet && state.prestige.ascensionPoints >= cost;
+          const reqNames = inspectedNode.requires
+            .map((r) => nodeById[r]?.name ?? r)
+            .join(', ');
+
+          return (
+            <div
+              className="pixel-box skill-tooltip-card"
+              role="tooltip"
+              style={{ borderColor: inspectedPos.color }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <strong style={{ fontSize: 12, color: inspectedPos.color }}>{inspectedNode.name}</strong>
+                <span className="pixel-badge" style={{ color: isMax ? 'var(--px-accent-gold)' : '#f8fafc' }}>
+                  Niv. {level} / {inspectedNode.maxLevel}
+                </span>
+              </div>
+
+              <p style={{ margin: '4px 0', fontSize: 11, color: 'var(--px-text-primary)' }}>
+                {inspectedNode.description}
+              </p>
+
+              <div style={{ fontSize: 11, color: 'var(--px-accent-green)' }}>
+                {formatPrestigeEffect(inspectedNode, level)}
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginTop: 6,
+                  paddingTop: 6,
+                  borderTop: '2px solid #1e293b',
+                  fontSize: 11,
+                }}
+              >
+                {isMax ? (
+                  <span style={{ color: 'var(--px-accent-gold)', fontWeight: 700 }}>NIVEAU MAX</span>
+                ) : !requiresMet ? (
+                  <span style={{ color: 'var(--px-accent-red)' }}>Requis : {reqNames}</span>
+                ) : (
+                  <>
+                    <span style={{ color: 'var(--px-text-secondary)' }}>Coût :</span>
+                    <strong style={{ color: canAfford ? 'var(--px-accent-gold)' : 'var(--px-accent-red)' }}>
+                      ✦ {formatNumber(cost)} PP
+                    </strong>
+                  </>
                 )}
               </div>
-            );
-          })}
-        </div>
-
-        {prestigeCapUpgrades.length > 0 && (
-          <>
-            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
-              Maîtrise de Collection
             </div>
-            <div className="grid-upgrades">{prestigeCapUpgrades.map((n) => renderNode(n))}</div>
-          </>
-        )}
-      </section>
-
-      {/* Améliorations de Run (Éclats) */}
-      <section className="pixel-box" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ fontSize: 14, color: 'var(--px-accent-primary)' }}>AMÉLIORATIONS DE RUN (ÉCLATS)</h2>
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--px-accent-primary)' }}>
-            Disponible : ◆ {formatNumber(state.shards)}
-          </span>
-        </div>
-        <div className="grid-upgrades">{shardUpgrades.map((n) => renderNode(n))}</div>
+          );
+        })()}
       </section>
     </div>
   );

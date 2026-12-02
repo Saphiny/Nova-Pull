@@ -277,7 +277,7 @@ export const UPGRADE_NODES: UpgradeNode[] = [
     baseCost: 2,
     costMultiplier: 2.5,
     maxLevel: 5,
-    requires: [],
+    requires: ['prestige_shard_mult'],
     effectPerLevel: 15,
   },
   {
@@ -295,14 +295,14 @@ export const UPGRADE_NODES: UpgradeNode[] = [
   {
     id: 'prestige_threshold_reduction',
     name: 'Distorsion des Seuils',
-    description: 'Réduit les seuils d’Ascension et de déblocage des paliers (-15% / niv.).',
+    description: 'Réduit les seuils d’Ascension et de déblocage des paliers (-12% / niv.).',
     category: 'prestige',
     currency: 'ascensionPoints',
     baseCost: 4,
     costMultiplier: 2.5,
     maxLevel: 8,
-    requires: ['prestige_shard_mult'],
-    effectPerLevel: 0.15,
+    requires: ['prestige_luck'],
+    effectPerLevel: 0.12,
   },
   {
     id: 'unlock_diamond',

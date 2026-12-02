@@ -179,76 +179,81 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
       type="button"
       onClick={() => discovered && onSelect(card)}
       disabled={!discovered}
-      className={`pixel-box-alt album-card-tile ${rarityFrameClass}`}
+      className={`tcg-card-tile album-card-tile ${rarityFrameClass}`}
       style={{
-        padding: 12,
-        minWidth: 0,
-        maxWidth: '100%',
-        overflow: 'hidden',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'stretch',
-        gap: 8,
-        textAlign: 'left',
-        cursor: discovered ? 'pointer' : 'default',
-        borderColor: discovered ? '#000000' : '#1e293b',
+        borderColor: discovered ? rarityMeta.color : '#334155',
+        backgroundColor: discovered ? card.palette.background : '#0b111b',
         opacity: discovered ? 1 : 0.72,
+        cursor: discovered ? 'pointer' : 'default',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4, minWidth: 0 }}>
-        <span
-          className="pixel-badge"
-          style={{
-            color: discovered ? rarityMeta.color : 'var(--px-text-muted)',
-          }}
-        >
-          {discovered ? rarityMeta.label : '???'}
-        </span>
-        <span style={{ fontSize: 10, color: 'var(--px-text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {tierName.replace('Booster ', '')}
-        </span>
-      </div>
-
+      {/* Cadre intérieur façon carte Pokémon */}
       <div
-        className="pixel-inset"
+        className="tcg-card-inner"
         style={{
-          padding: 8,
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          borderColor: discovered ? rarityMeta.color : '#000000',
+          borderColor: discovered ? card.palette.secondary : '#1e293b',
         }}
       >
-        <PixelCardArtwork card={card} discovered={discovered} size={76} />
-      </div>
-
-      <div style={{ fontSize: 12, fontWeight: 700, wordBreak: 'break-word', color: discovered ? 'var(--px-text-primary)' : 'var(--px-text-muted)' }}>
-        {discovered ? card.name : 'Carte Inconnue'}
-      </div>
-
-      {/* Jauge de doublons */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--px-text-secondary)' }}>
-          <span>Doublons</span>
-          <span>
-            {count} / {card.duplicateCap}
+        {/* Bandeau supérieur : Nom + Étoiles */}
+        <div className="tcg-card-header">
+          <span
+            className="tcg-card-title"
+            style={{ color: discovered ? '#f8fafc' : 'var(--px-text-muted)' }}
+          >
+            {discovered ? card.name : '???'}
+          </span>
+          <span
+            className="tcg-card-stars"
+            style={{ color: discovered ? rarityMeta.color : '#475569' }}
+          >
+            {'★'.repeat(Math.min(5, rarityMeta.order))}
           </span>
         </div>
-        <div className="pixel-progress-track">
-          <div
-            className="pixel-progress-fill"
-            style={{
-              width: `${capPct}%`,
-              backgroundColor: count >= card.duplicateCap ? 'var(--px-accent-gold)' : rarityMeta.color,
-            }}
-          />
-        </div>
-      </div>
 
-      <div style={{ fontSize: 11, color: discovered ? 'var(--px-accent-green)' : 'var(--px-text-muted)' }}>
-        {discovered
-          ? `+${formatNumber(card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)} ◆/s base`
-          : 'Non découverte'}
+        {/* Fenêtre d'illustration encadrée */}
+        <div
+          className="tcg-card-artbox"
+          style={{
+            borderColor: discovered ? rarityMeta.color : '#1e293b',
+            backgroundColor: discovered ? card.palette.background : '#070b12',
+          }}
+        >
+          <PixelCardArtwork card={card} discovered={discovered} size={84} />
+        </div>
+
+        {/* Ruban Rareté + Palier */}
+        <div className="tcg-card-ribbon">
+          <span
+            className="tcg-card-rarity"
+            style={{ color: discovered ? rarityMeta.color : 'var(--px-text-muted)' }}
+          >
+            {discovered ? rarityMeta.label : 'Inconnue'}
+          </span>
+          <span className="tcg-card-tier">
+            {tierName.replace('Booster ', '')}
+          </span>
+        </div>
+
+        {/* Jauge de doublons compacte */}
+        <div className="tcg-card-dup-row">
+          <div className="tcg-card-dup-meta">
+            <span>×{count}/{card.duplicateCap}</span>
+            <span style={{ color: discovered ? 'var(--px-accent-green)' : 'var(--px-text-muted)' }}>
+              {discovered
+                ? `+${formatNumber(card.baseShardValue * ECONOMY_CONSTANTS.PASSIVE_PRODUCTION_RATE)}/s`
+                : '---'}
+            </span>
+          </div>
+          <div className="pixel-progress-track pixel-progress-track-sm">
+            <div
+              className="pixel-progress-fill"
+              style={{
+                width: `${capPct}%`,
+                backgroundColor: count >= card.duplicateCap ? 'var(--px-accent-gold)' : rarityMeta.color,
+              }}
+            />
+          </div>
+        </div>
       </div>
     </button>
   );
