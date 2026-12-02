@@ -7,7 +7,7 @@ import { RARITY_METADATA, type BoosterConfig, type CardRarity, type PackOpenResu
 import { formatNumber } from './HeaderHud';
 
 interface BoosterShopProps {
-  onPackOpened: (result: PackOpenResult) => void;
+  onPackOpened: (result: PackOpenResult, pullQty?: number) => void;
   onPrestiged?: () => void;
 }
 
@@ -95,7 +95,7 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
     if (!first) return;
 
     if (pullQty === 1) {
-      onPackOpened(first);
+      onPackOpened(first, 1);
       return;
     }
 
@@ -108,11 +108,14 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
       totalShardsEarned += next.totalShardsEarned;
     }
 
-    onPackOpened({
-      ...first,
-      drawnCards: allDrawn,
-      totalShardsEarned,
-    });
+    onPackOpened(
+      {
+        ...first,
+        drawnCards: allDrawn,
+        totalShardsEarned,
+      },
+      pullQty
+    );
   };
 
   return (

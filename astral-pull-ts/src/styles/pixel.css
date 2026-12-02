@@ -221,6 +221,8 @@ img {
   color: var(--px-text-muted);
   border-color: #000000;
   box-shadow: inset 2px 2px 0px #232f42;
+  opacity: 0.55;
+  filter: grayscale(0.7);
   cursor: not-allowed;
 }
 

@@ -19,23 +19,45 @@ import {
 
 function PackResultModal({
   result,
+  pullQty,
   onClose,
   onReopen,
 }: {
   result: PackOpenResult;
+  pullQty: number;
   onClose: () => void;
   onReopen: (next: PackOpenResult) => void;
 }) {
   const { state, actions } = useGameStore();
   const cfg = BOOSTER_CONFIGS[result.boosterId];
   const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
-  const canAffordAgain = state.shards >= unitCost;
+  const totalCost = unitCost * pullQty;
+  const canAffordAgain = state.shards >= totalCost;
 
   const handleReopen = () => {
-    const next = actions.buyAndOpenBooster(result.boosterId, false);
-    if (next) {
-      onReopen(next);
+    if (!canAffordAgain) return;
+    const first = actions.buyAndOpenBooster(result.boosterId, false);
+    if (!first) return;
+
+    if (pullQty === 1) {
+      onReopen(first);
+      return;
     }
+
+    const allDrawn = [...first.drawnCards];
+    let totalShardsEarned = first.totalShardsEarned;
+    for (let i = 1; i < pullQty; i++) {
+      const next = actions.buyAndOpenBooster(result.boosterId, false);
+      if (!next) break;
+      allDrawn.push(...next.drawnCards);
+      totalShardsEarned += next.totalShardsEarned;
+    }
+
+    onReopen({
+      ...first,
+      drawnCards: allDrawn,
+      totalShardsEarned,
+    });
   };
 
   return (
@@ -47,7 +69,7 @@ function PackResultModal({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ fontSize: 13, color: cfg.accentColor }}>
-            OUVERTURE — {cfg.name.toUpperCase()}
+            OUVERTURE — {cfg.name.toUpperCase()} {pullQty > 1 ? `(×${pullQty})` : ''}
           </h2>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -56,7 +78,7 @@ function PackResultModal({
               disabled={!canAffordAgain}
               onClick={handleReopen}
             >
-              ↻ Rouvrir (◆ {formatNumber(unitCost)})
+              ↻ Rouvrir {pullQty > 1 ? `×${pullQty}` : ''} (◆ {formatNumber(totalCost)})
             </button>
             <button
               type="button"
@@ -81,6 +103,7 @@ function AppContent() {
   const { state } = useGameStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>('shop');
   const [activePackResult, setActivePackResult] = useState<PackOpenResult | null>(null);
+  const [lastPullQty, setLastPullQty] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
 
@@ -134,7 +157,10 @@ function AppContent() {
         <div className="app-main-content">
           {effectiveTab === 'shop' && (
             <BoosterShop
-              onPackOpened={(result) => setActivePackResult(result)}
+              onPackOpened={(result, qty = 1) => {
+                setLastPullQty(qty);
+                setActivePackResult(result);
+              }}
               onPrestiged={() => setActiveTab('prestige')}
             />
           )}
@@ -147,6 +173,7 @@ function AppContent() {
         {activePackResult && (
           <PackResultModal
             result={activePackResult}
+            pullQty={lastPullQty}
             onClose={() => setActivePackResult(null)}
             onReopen={(next) => setActivePackResult(next)}
           />
