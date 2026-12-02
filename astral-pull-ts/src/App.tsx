@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { GameProvider, useGameStore } from './store/gameState';
-import { HeaderHud, formatNumber, type ActiveTab } from './components/ui/HeaderHud';
+import { HeaderHud, type ActiveTab } from './components/ui/HeaderHud';
 import { BoosterShop } from './components/ui/BoosterShop';
 import { UpgradesPanel } from './components/ui/UpgradesPanel';
 import { PrestigeTree } from './components/ui/PrestigeTree';
@@ -9,30 +9,16 @@ import { SettingsModal } from './components/ui/SettingsModal';
 import { CardAlbum } from './components/album/CardAlbum';
 import { PackOpeningStage, type PendingPackRequest } from './components/pack/PackOpeningStage';
 import { BOOSTER_CONFIGS } from './config/balance';
-import { getEffectiveBoosterCost } from './engine/economyEngine';
 import type { BoosterTierId } from './types/game';
 
 function PackResultModal({
   pendingPack,
   onClose,
-  onReopen,
 }: {
   pendingPack: PendingPackRequest;
   onClose: () => void;
-  onReopen: () => void;
 }) {
-  const { state } = useGameStore();
-  const [isPurchased, setIsPurchased] = useState(false);
-  const [prevSessionId, setPrevSessionId] = useState(pendingPack.sessionId);
-  if (pendingPack.sessionId !== prevSessionId) {
-    setPrevSessionId(pendingPack.sessionId);
-    setIsPurchased(false);
-  }
-
   const cfg = BOOSTER_CONFIGS[pendingPack.boosterId];
-  const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
-  const totalCost = unitCost * pendingPack.pullQty;
-  const canAffordAgain = state.shards >= totalCost;
 
   return (
     <div className="pixel-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
@@ -45,31 +31,18 @@ function PackResultModal({
           <h2 style={{ fontSize: 13, color: cfg.accentColor }}>
             OUVERTURE — {cfg.name.toUpperCase()} {pendingPack.pullQty > 1 ? `(×${pendingPack.pullQty})` : ''}
           </h2>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {isPurchased && (
-              <button
-                type="button"
-                className={`pixel-btn pixel-btn-sm ${canAffordAgain ? 'pixel-btn-gold' : ''}`}
-                disabled={!canAffordAgain}
-                onClick={onReopen}
-              >
-                ↻ Rouvrir {pendingPack.pullQty > 1 ? `×${pendingPack.pullQty}` : ''} (◆ {formatNumber(totalCost)})
-              </button>
-            )}
-            <button
-              type="button"
-              className="pixel-btn pixel-btn-sm pixel-btn-primary"
-              onClick={onClose}
-            >
-              ✕ Fermer
-            </button>
-          </div>
+          <button
+            type="button"
+            className="pixel-btn pixel-btn-sm pixel-btn-primary"
+            onClick={onClose}
+          >
+            ✕ Fermer
+          </button>
         </div>
 
         <PackOpeningStage
           initialBoosterId={pendingPack.boosterId}
           pendingPack={pendingPack}
-          onPackPurchased={() => setIsPurchased(true)}
         />
       </div>
     </div>
@@ -145,7 +118,6 @@ function AppContent() {
           <PackResultModal
             pendingPack={pendingPack}
             onClose={() => setPendingPack(null)}
-            onReopen={() => startPackSession(pendingPack.boosterId, pendingPack.pullQty)}
           />
         )}
 
