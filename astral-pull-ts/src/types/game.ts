@@ -60,7 +60,7 @@ export const RARITY_METADATA: Record<CardRarity, RarityMetadata> = {
     label: 'Épique',
     order: 4,
     color: '#e879f9',
-    isSecret: false,
+    isSecret: true,
     anticipationLevel: 2,
   },
   legendary: {
@@ -68,7 +68,7 @@ export const RARITY_METADATA: Record<CardRarity, RarityMetadata> = {
     label: 'Légendaire',
     order: 5,
     color: '#fbbf24',
-    isSecret: false,
+    isSecret: true,
     anticipationLevel: 3,
   },
   mythic: {

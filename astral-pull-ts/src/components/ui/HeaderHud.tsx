@@ -24,8 +24,6 @@ interface HeaderHudProps {
   activeTab: ActiveTab;
   onSelectTab: (tab: ActiveTab) => void;
   onOpenSettings: () => void;
-  muted: boolean;
-  onToggleMute: () => void;
 }
 
 const TABS: { id: ActiveTab; label: string }[] = [
@@ -40,8 +38,6 @@ export function HeaderHud({
   activeTab,
   onSelectTab,
   onOpenSettings,
-  muted,
-  onToggleMute,
 }: HeaderHudProps) {
   const { state, shardsPerSecond, pendingAscensionPoints } = useGameStore();
 
@@ -71,7 +67,13 @@ export function HeaderHud({
     return state.prestige.ascensionPoints >= getUpgradeCost(node.id, lvl);
   });
 
-  const visibleTabs = TABS.filter((tab) => tab.id !== 'prestige' || hasPrestiged);
+  const hasAuto = state.automationSettings.unlocked || (state.upgrades['auto_opener'] ?? 0) > 0;
+
+  const visibleTabs = TABS.filter((tab) => {
+    if (tab.id === 'prestige') return hasPrestiged;
+    if (tab.id === 'automation') return hasAuto;
+    return true;
+  });
 
   const showPrestigeHud = hasPrestiged || pendingAscensionPoints >= 1;
 
@@ -110,33 +112,6 @@ export function HeaderHud({
         </div>
 
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <button
-            type="button"
-            className={`pixel-btn pixel-btn-sm ${muted ? '' : 'pixel-btn-primary'}`}
-            onClick={onToggleMute}
-            title={muted ? 'Activer le son' : 'Couper le son'}
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
-          >
-            <svg width="14" height="14" viewBox="0 0 8 8" className="pixelated" shapeRendering="crispEdges">
-              <rect x="1" y="3" width="2" height="2" fill="currentColor" />
-              <rect x="3" y="2" width="1" height="4" fill="currentColor" />
-              <rect x="4" y="1" width="1" height="6" fill="currentColor" />
-              {muted ? (
-                <>
-                  <rect x="6" y="2" width="1" height="1" fill="#f43f5e" />
-                  <rect x="7" y="3" width="1" height="2" fill="#f43f5e" />
-                  <rect x="6" y="5" width="1" height="1" fill="#f43f5e" />
-                </>
-              ) : (
-                <>
-                  <rect x="6" y="2" width="1" height="4" fill="#4ade80" />
-                  <rect x="7" y="1" width="1" height="6" fill="#4ade80" />
-                </>
-              )}
-            </svg>
-            {muted ? 'Muet' : 'Son'}
-          </button>
-
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={onOpenSettings}>
             ⚙ <span className="hud-settings-label">Paramètres</span>
           </button>

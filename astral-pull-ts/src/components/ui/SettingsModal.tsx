@@ -88,9 +88,9 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           }}
         >
           <div>
-            <div style={{ fontSize: 12, fontWeight: 700 }}>Effets Sonores (SFX 8-bit)</div>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>Son &amp; Effets Sonores (SFX 8-bit)</div>
             <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-              Active ou coupe les bruitages lors des tirages et améliorations.
+              Active ou coupe le son lors des tirages et améliorations.
             </div>
           </div>
           <button
@@ -99,7 +99,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             onClick={handleToggleSfx}
             aria-pressed={!muted}
           >
-            SFX : {muted ? 'OFF' : 'ON'}
+            {muted ? 'Son : Muet' : 'Son : ON'}
           </button>
         </div>
 

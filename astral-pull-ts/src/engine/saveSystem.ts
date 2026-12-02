@@ -1,5 +1,6 @@
 import type { BoosterTierId, CardRarity, GameState } from '../types/game';
 import { ECONOMY_CONSTANTS } from '../config/balance';
+import { CARD_CATALOG } from '../data/cards';
 import { getUnlockedBoosterTiers } from './boosterEngine';
 import { calculateOfflineShards } from './economyEngine';
 
@@ -32,7 +33,7 @@ interface CompactSavePayload {
 
 export function createInitialGameState(): GameState {
   return {
-    version: 1,
+    version: 2,
     shards: ECONOMY_CONSTANTS.STARTING_SHARDS,
     lifetimeShards: 0,
     runShards: 0,
@@ -43,7 +44,7 @@ export function createInitialGameState(): GameState {
       globalMultiplier: 1,
     },
     collection: {},
-    discoveredRarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+    discoveredRarities: ['common', 'uncommon', 'rare'],
     unlockedTiers: ['standard'],
     upgrades: {},
     automationSettings: {
@@ -77,9 +78,35 @@ function mergeWithInitialState(parsed: Partial<GameState>): GameState | null {
   }
 
   const base = createInitialGameState();
+  const parsedVersion = typeof parsed.version === 'number' ? parsed.version : 1;
+  const mergedCollection =
+    parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : base.collection;
+  const mergedPrestige = {
+    ...base.prestige,
+    ...(parsed.prestige ?? {}),
+  };
+
+  let mergedDiscoveredRarities: CardRarity[] = Array.isArray(parsed.discoveredRarities)
+    ? parsed.discoveredRarities
+    : base.discoveredRarities;
+
+  // Migration v1 -> v2 : Épique et Légendaire ne sont plus visibles par défaut avant découverte
+  if (parsedVersion < 2 && mergedPrestige.ascensionCount === 0) {
+    const discoveredFromCollection = new Set<CardRarity>();
+    for (const card of CARD_CATALOG) {
+      if (mergedCollection[card.id]?.discovered) {
+        discoveredFromCollection.add(card.rarity);
+      }
+    }
+    mergedDiscoveredRarities = mergedDiscoveredRarities.filter(
+      (r) => (r !== 'epic' && r !== 'legendary') || discoveredFromCollection.has(r)
+    );
+  }
+
   const merged: GameState = {
     ...base,
     ...parsed,
+    version: 2,
     shards: Math.max(0, parsed.shards),
     lifetimeShards:
       typeof parsed.lifetimeShards === 'number' && Number.isFinite(parsed.lifetimeShards)
@@ -89,15 +116,9 @@ function mergeWithInitialState(parsed: Partial<GameState>): GameState | null {
       typeof parsed.runShards === 'number' && Number.isFinite(parsed.runShards)
         ? Math.max(0, parsed.runShards)
         : base.runShards,
-    prestige: {
-      ...base.prestige,
-      ...(parsed.prestige ?? {}),
-    },
-    collection:
-      parsed.collection && typeof parsed.collection === 'object' ? parsed.collection : base.collection,
-    discoveredRarities: Array.isArray(parsed.discoveredRarities)
-      ? parsed.discoveredRarities
-      : base.discoveredRarities,
+    prestige: mergedPrestige,
+    collection: mergedCollection,
+    discoveredRarities: mergedDiscoveredRarities,
     unlockedTiers: Array.isArray(parsed.unlockedTiers) ? parsed.unlockedTiers : base.unlockedTiers,
     upgrades:
       parsed.upgrades && typeof parsed.upgrades === 'object' ? parsed.upgrades : base.upgrades,

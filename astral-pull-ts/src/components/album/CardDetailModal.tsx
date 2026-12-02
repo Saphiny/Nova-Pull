@@ -108,12 +108,86 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
                 transform: `rotateY(${rotY}deg) rotateX(${rotX}deg)`,
               }}
             >
+              {/* Épaisseur 3D de la carte (tranches + cœur) */}
+              {[-1.5, 0, 1.5].map((z) => (
+                <div
+                  key={z}
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    borderRadius: 14,
+                    background: rarityMeta.color,
+                    opacity: 0.75,
+                    transform: `translateZ(${z}px)`,
+                    pointerEvents: 'none',
+                  }}
+                />
+              ))}
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: 12,
+                  width: 6,
+                  height: 254,
+                  marginLeft: -3,
+                  background: `linear-gradient(180deg, ${rarityMeta.color}, #1e293b 50%, ${rarityMeta.color})`,
+                  transform: 'rotateY(-90deg) translateZ(98px)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  left: '50%',
+                  top: 12,
+                  width: 6,
+                  height: 254,
+                  marginLeft: -3,
+                  background: `linear-gradient(180deg, ${rarityMeta.color}, #1e293b 50%, ${rarityMeta.color})`,
+                  transform: 'rotateY(90deg) translateZ(98px)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: 12,
+                  width: 172,
+                  height: 6,
+                  marginTop: -3,
+                  background: `linear-gradient(90deg, ${rarityMeta.color}, #1e293b 50%, ${rarityMeta.color})`,
+                  transform: 'rotateX(90deg) translateZ(139px)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  top: '50%',
+                  left: 12,
+                  width: 172,
+                  height: 6,
+                  marginTop: -3,
+                  background: `linear-gradient(90deg, ${rarityMeta.color}, #1e293b 50%, ${rarityMeta.color})`,
+                  transform: 'rotateX(-90deg) translateZ(139px)',
+                  pointerEvents: 'none',
+                }}
+              />
+
               {/* Recto */}
               <div
                 className="card-3d-face"
                 style={{
                   position: 'absolute',
                   inset: 0,
+                  transform: 'translateZ(3px)',
                   border: `3px solid ${rarityMeta.color}`,
                   background: 'linear-gradient(160deg, #1b2442 0%, #0d1324 100%)',
                   boxShadow: `0 12px 26px rgba(0, 0, 0, 0.55), 0 0 18px ${rarityMeta.color}44`,
@@ -184,7 +258,7 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  transform: 'rotateY(180deg)',
+                  transform: 'rotateY(180deg) translateZ(3px)',
                   border: `3px solid ${rarityMeta.color}`,
                   background: '#0c1020',
                   boxShadow: '0 12px 26px rgba(0, 0, 0, 0.55)',
@@ -203,9 +277,6 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
-            <span style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
-              Glissez pour tourner la carte en 3D
-            </span>
             <button
               type="button"
               className="pixel-btn pixel-btn-sm"
@@ -216,18 +287,6 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
             >
               ⇄ Retourner
             </button>
-            {(rotY !== 0 || rotX !== 0) && (
-              <button
-                type="button"
-                className="pixel-btn pixel-btn-sm"
-                onClick={() => {
-                  setRotY(0);
-                  setRotX(0);
-                }}
-              >
-                ↺ Face
-              </button>
-            )}
           </div>
         </div>
 

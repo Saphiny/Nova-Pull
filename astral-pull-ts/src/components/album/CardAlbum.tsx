@@ -18,12 +18,17 @@ export function CardAlbum() {
   const [sortBy, setSortBy] = useState<SortBy>('rarity');
   const [selectedCard, setSelectedCard] = useState<CardDefinition | null>(null);
 
-  // Raretés autorisées à l'affichage (Mythique & Transcendante masquées tant que non découvertes)
+  // Raretés autorisées à l'affichage (Épique+ masquées tant qu'aucune carte n'a été découverte)
   const visibleRarities = useMemo(() => {
     return (Object.values(RARITY_METADATA) as (typeof RARITY_METADATA)[CardRarity][])
       .filter((meta) => !meta.isSecret || state.discoveredRarities.includes(meta.id))
       .sort((a, b) => a.order - b.order);
   }, [state.discoveredRarities]);
+
+  const effectiveRarityFilter: CardRarity | 'all' =
+    rarityFilter === 'all' || visibleRarities.some((r) => r.id === rarityFilter)
+      ? rarityFilter
+      : 'all';
 
   // Paliers visibles dans le filtre (n'expose pas Diamant/Astral/Divin avant déblocage)
   const visibleTiers = useMemo(() => {
@@ -61,7 +66,7 @@ export function CardAlbum() {
   const filteredAndSortedCards = useMemo(() => {
     const filtered = visibleCatalogCards.filter((card) => {
       if (tierFilter !== 'all' && card.boosterTier !== tierFilter) return false;
-      if (rarityFilter !== 'all' && card.rarity !== rarityFilter) return false;
+      if (effectiveRarityFilter !== 'all' && card.rarity !== effectiveRarityFilter) return false;
       const isDisc = Boolean(state.collection[card.id]?.discovered);
       if (discoveryFilter === 'discovered' && !isDisc) return false;
       if (discoveryFilter === 'missing' && isDisc) return false;
@@ -81,7 +86,7 @@ export function CardAlbum() {
       if (orderDiff !== 0) return orderDiff;
       return a.name.localeCompare(b.name);
     });
-  }, [visibleCatalogCards, tierFilter, rarityFilter, discoveryFilter, sortBy, state.collection]);
+  }, [visibleCatalogCards, tierFilter, effectiveRarityFilter, discoveryFilter, sortBy, state.collection]);
 
   return (
     <section
@@ -162,7 +167,7 @@ export function CardAlbum() {
           <span style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginRight: 4 }}>RARETÉ :</span>
           <button
             type="button"
-            className={`pixel-btn pixel-btn-sm ${rarityFilter === 'all' ? 'pixel-btn-primary' : ''}`}
+            className={`pixel-btn pixel-btn-sm ${effectiveRarityFilter === 'all' ? 'pixel-btn-primary' : ''}`}
             onClick={() => setRarityFilter('all')}
           >
             Toutes
@@ -171,8 +176,8 @@ export function CardAlbum() {
             <button
               key={meta.id}
               type="button"
-              className={`pixel-btn pixel-btn-sm ${rarityFilter === meta.id ? 'pixel-btn-primary' : ''}`}
-              style={{ color: rarityFilter === meta.id ? '#ffffff' : meta.color }}
+              className={`pixel-btn pixel-btn-sm ${effectiveRarityFilter === meta.id ? 'pixel-btn-primary' : ''}`}
+              style={{ color: effectiveRarityFilter === meta.id ? '#ffffff' : meta.color }}
               onClick={() => setRarityFilter(meta.id)}
             >
               {meta.label}

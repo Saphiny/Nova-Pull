@@ -51,24 +51,6 @@ function CardBack({ edgePeekColor }: { edgePeekColor: string }) {
       }}
     >
       <CardBackArtworkSvg edgePeekColor={edgePeekColor} />
-      <div
-        className="px-card-back-hint"
-        style={{
-          position: 'absolute',
-          bottom: 10,
-          left: 12,
-          right: 12,
-          backgroundColor: '#000000cc',
-          border: '2px solid #334155',
-          padding: '3px 4px',
-          fontFamily: 'var(--px-font-title)',
-          fontSize: 8,
-          color: '#cbd5e1',
-          textAlign: 'center',
-        }}
-      >
-        CLIC / GLISSER
-      </div>
     </div>
   );
 }

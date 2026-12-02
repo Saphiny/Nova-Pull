@@ -154,6 +154,12 @@
   align-items: center;
   touch-action: none;
   user-select: none;
+  outline: none;
+}
+
+.px-pack-wrapper:focus,
+.px-pack-wrapper:focus-visible {
+  outline: none;
 }
 
 .px-pack-wrapper--idle {
@@ -613,12 +619,13 @@
 
 .tcg-pull-new-badge {
   position: absolute;
-  top: 3px;
-  right: 3px;
+  top: 5px;
+  right: 5px;
   font-family: var(--px-font-title);
-  font-size: 7px;
+  font-size: 11px;
   border: 2px solid #000000;
-  padding: 1px 4px;
+  padding: 3px 7px;
+  box-shadow: 2px 2px 0 #000000;
   z-index: 5;
 }
 
@@ -739,8 +746,8 @@
   }
 
   .tcg-pull-new-badge {
-    font-size: 5px !important;
-    padding: 1px 2px !important;
+    font-size: 8px !important;
+    padding: 2px 5px !important;
   }
 
   .tcg-pull-footer {

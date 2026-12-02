@@ -172,23 +172,25 @@ export function BoosterShop({ onStartOpen, onPrestiged }: BoosterShopProps) {
                 </div>
               </div>
 
-              {/* Taux de drop (masque les raretés secrètes non découvertes) */}
+              {/* Taux de drop (masque les raretés supérieures à Rare tant qu'aucune carte n'a été découverte) */}
               <div className="pixel-inset booster-drops" style={{ padding: 8, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {dropEntries.map(([rarity, pct]) => {
-                  const meta = RARITY_METADATA[rarity];
-                  const isHiddenSecret = meta.isSecret && !state.discoveredRarities.includes(rarity);
-                  return (
-                    <span
-                      key={rarity}
-                      className="pixel-badge"
-                      style={{
-                        color: isHiddenSecret ? 'var(--px-text-muted)' : meta.color,
-                      }}
-                    >
-                      {isHiddenSecret ? '???' : meta.label} {pct}%
-                    </span>
-                  );
-                })}
+                {dropEntries
+                  .filter(([rarity]) => {
+                    const meta = RARITY_METADATA[rarity];
+                    return !meta.isSecret || state.discoveredRarities.includes(rarity);
+                  })
+                  .map(([rarity, pct]) => {
+                    const meta = RARITY_METADATA[rarity];
+                    return (
+                      <span
+                        key={rarity}
+                        className="pixel-badge"
+                        style={{ color: meta.color }}
+                      >
+                        {meta.label} {pct}%
+                      </span>
+                    );
+                  })}
               </div>
 
               {/* Barre de progression vers le coût + ETA */}

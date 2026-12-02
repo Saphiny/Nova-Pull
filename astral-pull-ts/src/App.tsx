@@ -11,11 +11,6 @@ import { PackOpeningStage, type PendingPackRequest } from './components/pack/Pac
 import { BOOSTER_CONFIGS } from './config/balance';
 import { getEffectiveBoosterCost } from './engine/economyEngine';
 import type { BoosterTierId } from './types/game';
-import {
-  isMuted as isSoundMuted,
-  setMuted as setSoundMuted,
-  subscribeMuteChange,
-} from './audio/soundEngine';
 
 function PackResultModal({
   pendingPack,
@@ -87,20 +82,13 @@ function AppContent() {
   const [pendingPack, setPendingPack] = useState<PendingPackRequest | null>(null);
   const [sessionCounter, setSessionCounter] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
 
   const hasPrestiged = state.prestige.ascensionCount > 0;
-  const effectiveTab: ActiveTab = activeTab === 'prestige' && !hasPrestiged ? 'shop' : activeTab;
-
-  useEffect(() => {
-    return subscribeMuteChange(setMutedState);
-  }, []);
-
-  const handleToggleMute = () => {
-    const next = !muted;
-    setMutedState(next);
-    setSoundMuted(next);
-  };
+  const hasAuto = state.automationSettings.unlocked || (state.upgrades['auto_opener'] ?? 0) > 0;
+  const effectiveTab: ActiveTab =
+    (activeTab === 'prestige' && !hasPrestiged) || (activeTab === 'automation' && !hasAuto)
+      ? 'shop'
+      : activeTab;
 
   const startPackSession = (boosterId: BoosterTierId, pullQty: number) => {
     const nextId = sessionCounter + 1;
@@ -138,8 +126,6 @@ function AppContent() {
           activeTab={effectiveTab}
           onSelectTab={setActiveTab}
           onOpenSettings={() => setSettingsOpen(true)}
-          muted={muted}
-          onToggleMute={handleToggleMute}
         />
 
         <div className="app-main-content">
@@ -152,7 +138,7 @@ function AppContent() {
           {effectiveTab === 'upgrades' && <UpgradesPanel />}
           {effectiveTab === 'album' && <CardAlbum />}
           {effectiveTab === 'prestige' && hasPrestiged && <PrestigeTree />}
-          {effectiveTab === 'automation' && <AutomationPanel />}
+          {effectiveTab === 'automation' && hasAuto && <AutomationPanel />}
         </div>
 
         {pendingPack && (

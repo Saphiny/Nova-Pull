@@ -141,7 +141,7 @@ export function applyCosmicAscension(state: GameState): GameState | null {
       globalMultiplier: 1,
     },
     collection: {},
-    discoveredRarities: ['common', 'uncommon', 'rare', 'epic', 'legendary'],
+    discoveredRarities: ['common', 'uncommon', 'rare'],
     unlockedTiers: ['standard'],
     upgrades: {},
     pityCounters: {},
