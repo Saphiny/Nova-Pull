@@ -19,9 +19,12 @@ const TREE_LAYOUT: TreeNodePos[] = [
   { id: 'limit_break_1', col: 0, row: 1, shortLabel: 'Plafond', color: '#4ade80' },
   { id: 'unlock_diamond', col: 1, row: 1, shortLabel: 'Diamant', color: '#60a5fa' },
   { id: 'prestige_luck', col: 2, row: 1, shortLabel: 'Chance', color: '#38bdf8' },
+  { id: 'prestige_starter_shards', col: 0, row: 2, shortLabel: 'Héritage', color: '#f59e0b' },
   { id: 'unlock_astral', col: 1, row: 2, shortLabel: 'Astral', color: '#e879f9' },
   { id: 'prestige_threshold_reduction', col: 2, row: 2, shortLabel: 'Seuils', color: '#fb7185' },
+  { id: 'prestige_pp_boost', col: 0, row: 3, shortLabel: 'Moisson', color: '#fef08a' },
   { id: 'unlock_divine', col: 1, row: 3, shortLabel: 'Divin', color: '#22d3ee' },
+  { id: 'prestige_keep_auto', col: 2, row: 3, shortLabel: 'Mémoire', color: '#a855f7' },
 ];
 
 const NODE_POS_MAP: Record<string, TreeNodePos> = Object.fromEntries(
@@ -83,6 +86,28 @@ function SkillNodeIcon({ id, color, locked }: { id: string; color: string; locke
           <rect x="2" y="9" width="8" height="2" fill={main} />
         </>
       )}
+      {id === 'prestige_starter_shards' && (
+        <>
+          <rect x="5" y="1" width="2" height="3" fill={hi} />
+          <rect x="3" y="4" width="6" height="6" fill={main} />
+          <rect x="5" y="6" width="2" height="2" fill={hi} />
+        </>
+      )}
+      {id === 'prestige_pp_boost' && (
+        <>
+          <rect x="2" y="2" width="3" height="3" fill={main} />
+          <rect x="7" y="2" width="3" height="3" fill={hi} />
+          <rect x="4" y="5" width="4" height="5" fill={main} />
+          <rect x="5" y="6" width="2" height="2" fill={hi} />
+        </>
+      )}
+      {id === 'prestige_keep_auto' && (
+        <>
+          <rect x="3" y="2" width="6" height="8" fill={main} />
+          <rect x="5" y="4" width="2" height="4" fill={hi} />
+          <rect x="4" y="5" width="4" height="2" fill={hi} />
+        </>
+      )}
       {id === 'unlock_diamond' && (
         <>
           <rect x="5" y="1" width="2" height="2" fill={hi} />
@@ -132,6 +157,12 @@ function formatPrestigeEffect(node: UpgradeNode, level: number): string {
       const red = Math.round((1 - Math.pow(1 - node.effectPerLevel, level)) * 100);
       return `Actuel : -${red}% seuils`;
     }
+    case 'prestige_starter_shards':
+      return `Actuel : ${formatNumber(ECONOMY_CONSTANTS.STARTING_SHARDS * Math.pow(4, level))} ◆ au départ`;
+    case 'prestige_pp_boost':
+      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% PP`;
+    case 'prestige_keep_auto':
+      return level > 0 ? 'Auto-Ouverture conservée !' : 'Conserve Auto + Révélation';
     default:
       return level > 0 ? 'Débloqué !' : 'Non débloqué';
   }

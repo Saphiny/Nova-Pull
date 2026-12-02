@@ -11,6 +11,7 @@ import { getCardsByBoosterTier } from '../data/cards';
 import {
   calculateDuplicateShardValue,
   evaluateAchievements,
+  getEffectiveBoosterCost,
   getEffectiveDuplicateCap,
 } from './economyEngine';
 import { getThresholdMultiplier } from './prestigeEngine';
@@ -48,7 +49,7 @@ export function getBestAffordableBooster(state: GameState): BoosterTierId {
   const unlocked = getUnlockedBoosterTiers(state);
   for (let i = unlocked.length - 1; i >= 0; i--) {
     const tierId = unlocked[i];
-    if (state.shards >= BOOSTER_CONFIGS[tierId].costShards) {
+    if (state.shards >= getEffectiveBoosterCost(state, BOOSTER_CONFIGS[tierId].costShards)) {
       return tierId;
     }
   }
@@ -100,15 +101,20 @@ export function getPityCount(state: GameState, boosterId: BoosterTierId): number
 
 function getGuaranteedPityRarity(
   pityCount: number,
-  dropTable: Partial<Record<CardRarity, number>>
+  dropTable: Partial<Record<CardRarity, number>>,
+  pityReduction = 0
 ): CardRarity | null {
-  if (pityCount >= ECONOMY_CONSTANTS.PITY_MYTHIC_THRESHOLD && (dropTable.mythic ?? 0) > 0) {
+  const mythicReq = Math.max(10, ECONOMY_CONSTANTS.PITY_MYTHIC_THRESHOLD - pityReduction);
+  const legReq = Math.max(5, ECONOMY_CONSTANTS.PITY_LEGENDARY_THRESHOLD - pityReduction);
+  const epicReq = Math.max(3, ECONOMY_CONSTANTS.PITY_EPIC_THRESHOLD - pityReduction);
+
+  if (pityCount >= mythicReq && (dropTable.mythic ?? 0) > 0) {
     return 'mythic';
   }
-  if (pityCount >= ECONOMY_CONSTANTS.PITY_LEGENDARY_THRESHOLD && (dropTable.legendary ?? 0) > 0) {
+  if (pityCount >= legReq && (dropTable.legendary ?? 0) > 0) {
     return 'legendary';
   }
-  if (pityCount >= ECONOMY_CONSTANTS.PITY_EPIC_THRESHOLD && (dropTable.epic ?? 0) > 0) {
+  if (pityCount >= epicReq && (dropTable.epic ?? 0) > 0) {
     return 'epic';
   }
   return null;
@@ -120,7 +126,8 @@ export function resolveBoosterPull(
   isAuto = false
 ): PackOpenResult | null {
   const cfg = BOOSTER_CONFIGS[boosterId];
-  if (!cfg || !isBoosterVisible(state, boosterId) || state.shards < cfg.costShards) {
+  const effectiveCost = cfg ? getEffectiveBoosterCost(state, cfg.costShards) : 0;
+  if (!cfg || !isBoosterVisible(state, boosterId) || state.shards < effectiveCost) {
     return null;
   }
 
@@ -129,7 +136,8 @@ export function resolveBoosterPull(
 
   const dropTable = getEffectiveDropTable(state, boosterId);
   const pityCount = getPityCount(state, boosterId);
-  const guaranteedRarity = getGuaranteedPityRarity(pityCount, cfg.dropTable);
+  const pityAccelLvl = state.upgrades['pity_accelerator'] ?? 0;
+  const guaranteedRarity = getGuaranteedPityRarity(pityCount, cfg.dropTable, pityAccelLvl * 2);
 
   const drawnCards: DrawnCard[] = [];
   let totalShardsEarned = 0;
@@ -174,7 +182,7 @@ export function resolveBoosterPull(
 
     const shardsEarned = isNew
       ? 0
-      : calculateDuplicateShardValue(state, chosen, cfg.costShards, isCappedDuplicate);
+      : calculateDuplicateShardValue(state, chosen, effectiveCost, isCappedDuplicate);
     totalShardsEarned += shardsEarned;
 
     const isFirstRarityDiscovery = !workingRarities.has(chosen.rarity);
@@ -195,6 +203,11 @@ export function resolveBoosterPull(
     });
   }
 
+  const doubleChanceLvl = state.upgrades['double_shard_chance'] ?? 0;
+  if (totalShardsEarned > 0 && doubleChanceLvl > 0 && Math.random() < doubleChanceLvl * 0.05) {
+    totalShardsEarned *= 2;
+  }
+
   return {
     boosterId,
     openedAt: Date.now(),
@@ -213,6 +226,7 @@ export function openBoosterAndApply(
   if (!result) return null;
 
   const cfg = BOOSTER_CONFIGS[boosterId];
+  const effectiveCost = getEffectiveBoosterCost(state, cfg.costShards);
   const nextCollection = { ...state.collection };
   const nextRarities = new Set<CardRarity>(state.discoveredRarities);
 
@@ -235,7 +249,7 @@ export function openBoosterAndApply(
     [boosterId]: hitEpicOrHigher ? 0 : getPityCount(state, boosterId) + 1,
   };
 
-  const nextShards = state.shards - cfg.costShards + result.totalShardsEarned;
+  const nextShards = state.shards - effectiveCost + result.totalShardsEarned;
   const nextLifetimeShards = state.lifetimeShards + result.totalShardsEarned;
   const nextRunShards = state.runShards + result.totalShardsEarned;
 

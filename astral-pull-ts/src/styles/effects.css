@@ -531,18 +531,31 @@
   width: 175px;
   height: 245px;
   aspect-ratio: 5 / 7;
-  border-radius: 10px !important;
+  border-radius: 14px !important;
   overflow: hidden;
+}
+
+.px-card-back svg {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 9px !important;
+  display: block;
 }
 
 .px-card-flipped {
   width: 175px;
   height: 245px;
   aspect-ratio: 5 / 7;
-  border-radius: 10px !important;
+  border-radius: 14px !important;
   padding: 6px;
   gap: 4px;
   box-sizing: border-box;
+}
+
+.px-anticipation-1,
+.px-anticipation-2,
+.px-anticipation-3 {
+  border-radius: 14px !important;
 }
 
 .px-card-fullart-spacer {
@@ -686,12 +699,14 @@
     width: 100% !important;
     height: auto !important;
     aspect-ratio: 5 / 7 !important;
+    padding: 3px !important;
   }
 
   .px-card-back svg {
-    width: 78% !important;
-    height: auto !important;
-    max-height: 82% !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    border-radius: 8px !important;
   }
 
   .px-card-back-hint {

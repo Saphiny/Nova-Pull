@@ -214,14 +214,30 @@ export function evaluateAchievements(state: GameState): {
   };
 }
 
+export function getEffectiveBoosterCost(state: GameState, baseCostShards: number): number {
+  const discountLvl = state.upgrades['multi_pull_discount'] ?? 0;
+  if (discountLvl <= 0) return baseCostShards;
+  const discountRate = getUpgradeNode('multi_pull_discount')?.effectPerLevel ?? 0.04;
+  const mult = Math.max(0.5, 1 - discountLvl * discountRate);
+  return Math.max(1, Math.floor(baseCostShards * mult));
+}
+
 export function getShardMultiplier(state: GameState): number {
   const resonanceLvl = state.upgrades['shard_multiplier'] ?? 0;
-  const resonanceRate = getUpgradeNode('shard_multiplier')?.effectPerLevel ?? 0.18;
+  const resonanceRate = getUpgradeNode('shard_multiplier')?.effectPerLevel ?? 0.15;
   const resonanceMult = Math.pow(1 + resonanceRate, resonanceLvl);
 
   const prestigeMultLvl = state.upgrades['prestige_shard_mult'] ?? 0;
   const prestigeRate = getUpgradeNode('prestige_shard_mult')?.effectPerLevel ?? 0.35;
   const prestigeNodeMult = Math.pow(1 + prestigeRate, prestigeMultLvl);
+
+  const setSynergyLvl = state.upgrades['set_synergy'] ?? 0;
+  let synergyMult = 1;
+  if (setSynergyLvl > 0) {
+    const discoveredCount = Object.values(state.collection).filter((e) => e.discovered).length;
+    const synergyRate = getUpgradeNode('set_synergy')?.effectPerLevel ?? 0.12;
+    synergyMult = 1 + (discoveredCount / 10) * setSynergyLvl * synergyRate;
+  }
 
   const setMult = calculateSetCompletionBonus(state).multiplier;
   const achievementMult = getAchievementBonusMultiplier(state);
@@ -229,6 +245,7 @@ export function getShardMultiplier(state: GameState): number {
   return (
     resonanceMult *
     prestigeNodeMult *
+    synergyMult *
     state.prestige.globalMultiplier *
     setMult *
     achievementMult
@@ -242,8 +259,12 @@ export function calculateDuplicateShardValue(
   isCappedDuplicate: boolean
 ): number {
   const mult = getShardMultiplier(state);
+  const recyclerLvl = state.upgrades['duplicate_recycler'] ?? 0;
+  const recyclerRate = getUpgradeNode('duplicate_recycler')?.effectPerLevel ?? 0.15;
+  const recyclerMult = 1 + recyclerLvl * recyclerRate;
+
   const rawBase = Math.max(0.25, card.baseShardValue * 0.2 + boosterCostShards * 0.008);
-  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * 0.25));
+  const baseDuplicateShards = Math.max(1, Math.floor(rawBase * mult * recyclerMult * 0.25));
 
   if (!isCappedDuplicate) {
     return baseDuplicateShards;

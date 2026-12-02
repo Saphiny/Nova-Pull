@@ -23,9 +23,13 @@ export function calculatePendingAscensionPoints(state: GameState): number {
   const threshold = getEffectiveAscensionThreshold(state);
   if (state.runShards < threshold) return 0;
 
-  return Math.floor(
+  const rawPoints = Math.floor(
     Math.pow(state.runShards / threshold, ECONOMY_CONSTANTS.ASCENSION_EXPONENT)
   );
+  if (rawPoints <= 0) return 0;
+
+  const ppBoostLvl = state.upgrades['prestige_pp_boost'] ?? 0;
+  return Math.max(1, Math.floor(rawPoints * (1 + ppBoostLvl * 0.2)));
 }
 
 export function calculateGlobalPrestigeMultiplier(totalAscensionPoints: number): number {
@@ -50,9 +54,19 @@ export function applyAscension(state: GameState): GameState | null {
     }
   }
 
+  const keepAuto = (keptUpgrades['prestige_keep_auto'] ?? 0) > 0;
+  if (keepAuto) {
+    keptUpgrades['shard_multiplier'] = Math.max(1, keptUpgrades['shard_multiplier'] ?? 0);
+    keptUpgrades['reveal_all_skill'] = 1;
+    keptUpgrades['auto_opener'] = Math.max(1, keptUpgrades['auto_opener'] ?? 0);
+  }
+
+  const starterLvl = keptUpgrades['prestige_starter_shards'] ?? 0;
+  const startingShards = Math.floor(ECONOMY_CONSTANTS.STARTING_SHARDS * Math.pow(4, starterLvl));
+
   const nextStateBase: GameState = {
     ...state,
-    shards: ECONOMY_CONSTANTS.STARTING_SHARDS,
+    shards: startingShards,
     runShards: 0,
     prestige: {
       ascensionCount: nextAscensionCount,
@@ -64,7 +78,7 @@ export function applyAscension(state: GameState): GameState | null {
     upgrades: keptUpgrades,
     automationSettings: {
       ...state.automationSettings,
-      unlocked: false,
+      unlocked: keepAuto,
       enabled: false,
       targetBoosterId: 'standard',
       intervalMs: ECONOMY_CONSTANTS.DEFAULT_AUTO_INTERVAL_MS,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BOOSTER_CONFIGS } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
+import { getEffectiveBoosterCost } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 import { RARITY_METADATA, type BoosterConfig, type CardRarity, type PackOpenResult } from '../../types/game';
 import { formatNumber } from './HeaderHud';
@@ -86,7 +87,8 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
   };
 
   const handleBuy = (cfg: BoosterConfig) => {
-    const totalCost = cfg.costShards * pullQty;
+    const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
+    const totalCost = unitCost * pullQty;
     if (state.shards < totalCost) return;
 
     const first = actions.buyAndOpenBooster(cfg.id, false);
@@ -160,7 +162,8 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
 
       <div className="grid-boosters">
         {visibleBoosters.map((cfg) => {
-          const totalCost = cfg.costShards * pullQty;
+          const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
+          const totalCost = unitCost * pullQty;
           const canAffordAll = state.shards >= totalCost;
           const costPct = Math.min(100, Math.round((state.shards / totalCost) * 100));
           const eta = formatEta(totalCost - state.shards, shardsPerSecond);

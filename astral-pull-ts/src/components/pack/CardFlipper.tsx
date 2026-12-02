@@ -40,11 +40,14 @@ function CardBack({ edgePeekColor }: { edgePeekColor: string }) {
       style={{
         position: 'relative',
         backgroundColor: '#090d16',
-        border: '2px solid #000000',
-        boxShadow: '5px 5px 0 #000000',
+        border: `4px solid ${edgePeekColor}`,
+        boxShadow: 'inset 2px 2px 0 rgba(255, 255, 255, 0.2), inset -2px -2px 0 #000000, 5px 5px 0 #000000',
+        padding: 4,
+        boxSizing: 'border-box',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
+        overflow: 'hidden',
       }}
     >
       <CardBackArtworkSvg edgePeekColor={edgePeekColor} />
@@ -53,8 +56,8 @@ function CardBack({ edgePeekColor }: { edgePeekColor: string }) {
         style={{
           position: 'absolute',
           bottom: 10,
-          left: 14,
-          right: 14,
+          left: 12,
+          right: 12,
           backgroundColor: '#000000cc',
           border: '2px solid #334155',
           padding: '3px 4px',

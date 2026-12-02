@@ -8,7 +8,7 @@ import { formatNumber } from './HeaderHud';
 interface TreeNodePos {
   id: string;
   col: 0 | 1 | 2;
-  row: 0 | 1 | 2;
+  row: 0 | 1 | 2 | 3;
   shortLabel: string;
   color: string;
 }
@@ -18,7 +18,12 @@ const UPGRADE_TREE_LAYOUT: TreeNodePos[] = [
   { id: 'shard_cap_boost', col: 0, row: 1, shortLabel: 'Plafond', color: '#fbbf24' },
   { id: 'reveal_all_skill', col: 1, row: 1, shortLabel: 'Révélation', color: '#e879f9' },
   { id: 'cosmic_luck', col: 2, row: 1, shortLabel: 'Chance', color: '#38bdf8' },
+  { id: 'duplicate_recycler', col: 0, row: 2, shortLabel: 'Recyclage', color: '#f59e0b' },
   { id: 'auto_opener', col: 1, row: 2, shortLabel: 'Auto', color: '#a855f7' },
+  { id: 'pity_accelerator', col: 2, row: 2, shortLabel: 'Garantie', color: '#22d3ee' },
+  { id: 'set_synergy', col: 0, row: 3, shortLabel: 'Synergie', color: '#34d399' },
+  { id: 'multi_pull_discount', col: 1, row: 3, shortLabel: 'Rabais', color: '#fb7185' },
+  { id: 'double_shard_chance', col: 2, row: 3, shortLabel: 'Écho ×2', color: '#fef08a' },
 ];
 
 const NODE_POS_MAP: Record<string, TreeNodePos> = Object.fromEntries(
@@ -77,12 +82,51 @@ function UpgradeSkillIcon({ id, color, locked }: { id: string; color: string; lo
           <rect x="5" y="5" width="2" height="2" fill={hi} />
         </>
       )}
+      {id === 'duplicate_recycler' && (
+        <>
+          <rect x="3" y="2" width="6" height="2" fill={main} />
+          <rect x="2" y="4" width="2" height="4" fill={main} />
+          <rect x="8" y="4" width="2" height="4" fill={hi} />
+          <rect x="3" y="8" width="6" height="2" fill={main} />
+          <rect x="5" y="5" width="2" height="2" fill={hi} />
+        </>
+      )}
       {id === 'auto_opener' && (
         <>
           <rect x="4" y="1" width="4" height="2" fill={main} />
           <rect x="2" y="3" width="8" height="6" fill={main} />
           <rect x="4" y="5" width="4" height="2" fill={hi} />
           <rect x="4" y="9" width="4" height="2" fill={main} />
+        </>
+      )}
+      {id === 'pity_accelerator' && (
+        <>
+          <rect x="5" y="1" width="2" height="6" fill={hi} />
+          <rect x="2" y="5" width="8" height="2" fill={main} />
+          <rect x="3" y="8" width="6" height="3" fill={main} />
+        </>
+      )}
+      {id === 'set_synergy' && (
+        <>
+          <rect x="2" y="2" width="3" height="4" fill={main} />
+          <rect x="7" y="2" width="3" height="4" fill={main} />
+          <rect x="4" y="5" width="4" height="2" fill={hi} />
+          <rect x="2" y="7" width="8" height="3" fill={main} />
+        </>
+      )}
+      {id === 'multi_pull_discount' && (
+        <>
+          <rect x="2" y="3" width="8" height="6" fill={main} />
+          <rect x="4" y="5" width="4" height="2" fill={hi} />
+          <rect x="3" y="2" width="2" height="1" fill={hi} />
+          <rect x="7" y="9" width="2" height="1" fill={hi} />
+        </>
+      )}
+      {id === 'double_shard_chance' && (
+        <>
+          <rect x="2" y="2" width="4" height="4" fill={main} />
+          <rect x="6" y="6" width="4" height="4" fill={hi} />
+          <rect x="4" y="4" width="4" height="4" fill={main} />
         </>
       )}
     </svg>
@@ -108,6 +152,16 @@ function formatUpgradeEffect(node: UpgradeNode, level: number): string {
     }
     case 'shard_cap_boost':
       return `Actuel : +${level * node.effectPerLevel} doublons max`;
+    case 'duplicate_recycler':
+      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% recyclage`;
+    case 'pity_accelerator':
+      return `Actuel : -${level * node.effectPerLevel} tirages de garantie`;
+    case 'set_synergy':
+      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% / 10 cartes`;
+    case 'multi_pull_discount':
+      return `Actuel : -${Math.round(level * node.effectPerLevel * 100)}% coût boosters`;
+    case 'double_shard_chance':
+      return `Actuel : ${Math.round(level * node.effectPerLevel * 100)}% chance de ×2`;
     default:
       return level > 0 ? 'Effet actif' : 'Amélioration de run';
   }
@@ -218,7 +272,7 @@ export function UpgradesPanel() {
         <div className="skill-tree-canvas">
           <svg
             className="skill-tree-lines"
-            viewBox="0 0 300 300"
+            viewBox="0 0 300 400"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -250,7 +304,7 @@ export function UpgradesPanel() {
             })}
           </svg>
 
-          <div className="skill-tree-grid skill-tree-grid--3rows">
+          <div className="skill-tree-grid">
             {UPGRADE_TREE_LAYOUT.map((pos) => {
               const node = nodeById[pos.id];
               if (!node) return null;

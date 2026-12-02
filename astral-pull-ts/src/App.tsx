@@ -9,6 +9,7 @@ import { SettingsModal } from './components/ui/SettingsModal';
 import { CardAlbum } from './components/album/CardAlbum';
 import { PackOpeningStage } from './components/pack/PackOpeningStage';
 import { BOOSTER_CONFIGS } from './config/balance';
+import { getEffectiveBoosterCost } from './engine/economyEngine';
 import type { PackOpenResult } from './types/game';
 import {
   isMuted as isSoundMuted,
@@ -27,7 +28,8 @@ function PackResultModal({
 }) {
   const { state, actions } = useGameStore();
   const cfg = BOOSTER_CONFIGS[result.boosterId];
-  const canAffordAgain = state.shards >= cfg.costShards;
+  const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
+  const canAffordAgain = state.shards >= unitCost;
 
   const handleReopen = () => {
     const next = actions.buyAndOpenBooster(result.boosterId, false);
@@ -54,7 +56,7 @@ function PackResultModal({
               disabled={!canAffordAgain}
               onClick={handleReopen}
             >
-              ↻ Rouvrir (◆ {formatNumber(cfg.costShards)})
+              ↻ Rouvrir (◆ {formatNumber(unitCost)})
             </button>
             <button
               type="button"
