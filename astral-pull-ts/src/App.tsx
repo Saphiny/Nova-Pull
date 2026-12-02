@@ -7,6 +7,8 @@ import { PrestigeTree } from './components/ui/PrestigeTree';
 import { AutomationPanel } from './components/ui/AutomationPanel';
 import { SettingsModal } from './components/ui/SettingsModal';
 import { AchievementsModal } from './components/ui/AchievementsModal';
+import { DailyModal } from './components/ui/DailyModal';
+import { WelcomeBackModal } from './components/ui/WelcomeBackModal';
 import { ShootingStar } from './components/ui/ShootingStar';
 import { CardAlbum } from './components/album/CardAlbum';
 import { PackOpeningStage, type PendingPackRequest } from './components/pack/PackOpeningStage';
@@ -58,6 +60,7 @@ function AppContent() {
   const [sessionCounter, setSessionCounter] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [achievementsOpen, setAchievementsOpen] = useState(false);
+  const [dailyOpen, setDailyOpen] = useState(false);
 
   const hasPrestiged = state.prestige.ascensionCount > 0;
   const hasAuto = state.automationSettings.unlocked || (state.upgrades['auto_opener'] ?? 0) > 0;
@@ -85,7 +88,8 @@ function AppContent() {
       }
 
       if (e.key === 'Escape') {
-        if (achievementsOpen) setAchievementsOpen(false);
+        if (dailyOpen) setDailyOpen(false);
+        else if (achievementsOpen) setAchievementsOpen(false);
         else if (settingsOpen) setSettingsOpen(false);
         else if (pendingPack) setPendingPack(null);
       }
@@ -93,7 +97,7 @@ function AppContent() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [achievementsOpen, settingsOpen, pendingPack]);
+  }, [dailyOpen, achievementsOpen, settingsOpen, pendingPack]);
 
   return (
     <>
@@ -105,6 +109,7 @@ function AppContent() {
           onSelectTab={setActiveTab}
           onOpenSettings={() => setSettingsOpen(true)}
           onOpenAchievements={() => setAchievementsOpen(true)}
+          onOpenDaily={() => setDailyOpen(true)}
         />
 
         <div className="app-main-content">
@@ -129,6 +134,8 @@ function AppContent() {
 
         {settingsOpen && <SettingsModal onClose={() => setSettingsOpen(false)} />}
         {achievementsOpen && <AchievementsModal onClose={() => setAchievementsOpen(false)} />}
+        {dailyOpen && <DailyModal onClose={() => setDailyOpen(false)} />}
+        <WelcomeBackModal />
       </main>
 
       {toasts.length > 0 && (

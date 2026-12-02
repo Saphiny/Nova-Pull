@@ -257,6 +257,29 @@ export interface GameState {
   unlockedAchievements?: string[];
   /** Nombre d'Ascensions Cosmiques effectuées (débloque les raretés 1 à 5 étoiles) */
   cosmicAscensionCount?: number;
+  /** Récompense quotidienne : dernier jour réclamé (AAAA-MM-JJ) et série de jours consécutifs */
+  daily?: { lastClaimDay: string; streak: number };
+  /** Quêtes quotidiennes / hebdomadaires */
+  quests?: QuestState;
+  /** IDs des cartes favorites */
+  favorites?: string[];
+}
+
+/** Instantané des stats servant de base de calcul pour la progression des quêtes */
+export interface QuestSnapshot {
+  opened: number;
+  cards: number;
+  clicks: number;
+  shards: number;
+}
+
+export interface QuestState {
+  dayKey: string;
+  weekKey: string;
+  dayBase: QuestSnapshot;
+  weekBase: QuestSnapshot;
+  /** IDs des quêtes déjà réclamées pour la période en cours */
+  claimed: string[];
 }
 
 export interface GameActions {

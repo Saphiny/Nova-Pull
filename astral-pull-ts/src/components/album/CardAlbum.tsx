@@ -7,7 +7,7 @@ import { RARITY_METADATA, type BoosterTierId, type CardDefinition, type CardRari
 import { CardDetailModal } from './CardDetailModal';
 import { CardTile } from './CardTile';
 
-type DiscoveryFilter = 'all' | 'discovered' | 'missing';
+type DiscoveryFilter = 'all' | 'discovered' | 'missing' | 'favorites';
 type SortBy = 'rarity' | 'production' | 'duplicates';
 
 export function CardAlbum() {
@@ -15,6 +15,8 @@ export function CardAlbum() {
   const [tierFilter, setTierFilter] = useState<BoosterTierId | 'all'>('all');
   const [rarityFilter, setRarityFilter] = useState<CardRarity | 'all'>('all');
   const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>('all');
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
   const [sortBy, setSortBy] = useState<SortBy>('rarity');
   const [selectedCard, setSelectedCard] = useState<CardDefinition | null>(null);
 
@@ -70,6 +72,8 @@ export function CardAlbum() {
       const isDisc = Boolean(state.collection[card.id]?.discovered);
       if (discoveryFilter === 'discovered' && !isDisc) return false;
       if (discoveryFilter === 'missing' && isDisc) return false;
+      if (discoveryFilter === 'favorites' && !(state.favorites ?? []).includes(card.id)) return false;
+      if (query && !card.name.toLowerCase().includes(query)) return false;
       return true;
     });
 
@@ -86,7 +90,7 @@ export function CardAlbum() {
       if (orderDiff !== 0) return orderDiff;
       return a.name.localeCompare(b.name);
     });
-  }, [visibleCatalogCards, tierFilter, effectiveRarityFilter, discoveryFilter, sortBy, state.collection]);
+  }, [visibleCatalogCards, tierFilter, effectiveRarityFilter, discoveryFilter, sortBy, state.collection, state.favorites, query]);
 
   return (
     <section
@@ -197,6 +201,7 @@ export function CardAlbum() {
                 ['all', 'Toutes'],
                 ['discovered', 'Découvertes'],
                 ['missing', 'Manquantes'],
+                ['favorites', '♥ Favoris'],
               ] as [DiscoveryFilter, string][]
             ).map(([val, label]) => (
               <button
@@ -209,6 +214,15 @@ export function CardAlbum() {
               </button>
             ))}
           </div>
+
+          <input
+            type="search"
+            className="pixel-select"
+            style={{ padding: '4px 8px', fontSize: 11, minWidth: 130 }}
+            placeholder="Rechercher un nom…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
 
           <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11 }}>
             <span style={{ color: 'var(--px-text-secondary)' }}>TRI :</span>
@@ -239,6 +253,7 @@ export function CardAlbum() {
               card={card}
               entry={state.collection[card.id]}
               onSelect={setSelectedCard}
+              favorite={(state.favorites ?? []).includes(card.id)}
             />
           ))}
         </div>

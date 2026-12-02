@@ -1,3 +1,4 @@
+import { useGameStore } from '../../store/gameState';
 import { useRef, useState } from 'react';
 import { BOOSTER_CONFIGS, ECONOMY_CONSTANTS, STAR_METADATA } from '../../config/balance';
 import { RARITY_METADATA, type CardCollectionEntry, type CardDefinition } from '../../types/game';
@@ -12,6 +13,8 @@ interface CardDetailModalProps {
 }
 
 export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) {
+  const { state, toggleFavorite } = useGameStore();
+  const isFavorite = (state.favorites ?? []).includes(card.id);
   const rarityMeta = RARITY_METADATA[card.rarity];
   const tierName = BOOSTER_CONFIGS[card.boosterTier]?.name ?? card.boosterTier;
   const count = entry?.count ?? 0;
@@ -77,6 +80,14 @@ export function CardDetailModal({ card, entry, onClose }: CardDetailModalProps) 
           <span className="pixel-badge" style={{ color: rarityMeta.color }}>
             {rarityMeta.label}
           </span>
+          <button
+            type="button"
+            className={`pixel-btn pixel-btn-sm ${isFavorite ? 'pixel-btn-primary' : ''}`}
+            onClick={() => toggleFavorite(card.id)}
+            aria-pressed={isFavorite}
+          >
+            {isFavorite ? '♥ Favori' : '♡ Favori'}
+          </button>
           <button type="button" className="pixel-btn pixel-btn-sm" onClick={onClose}>
             ✕ Fermer
           </button>

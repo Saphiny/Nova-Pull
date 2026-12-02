@@ -29,6 +29,27 @@ interface CompactSavePayload {
   st: [number, number, number, number]; // [totalBoostersOpened, totalCardsDrawn, totalPlayTimeMs, lastSavedAt]
   pc?: Partial<Record<BoosterTierId, number>>;
   ach?: string[];
+  x?: {
+    d?: GameState['daily'];
+    q?: GameState['quests'];
+    f?: string[];
+    sc?: number;
+    hr?: number;
+  };
+}
+
+export interface OfflineReport {
+  shards: number;
+  elapsedMs: number;
+}
+
+let pendingOfflineReport: OfflineReport | null = null;
+
+/** Récupère (une seule fois) le bilan des gains hors-ligne calculé au chargement. */
+export function consumeOfflineReport(): OfflineReport | null {
+  const report = pendingOfflineReport;
+  pendingOfflineReport = null;
+  return report;
 }
 
 export function createInitialGameState(): GameState {
@@ -199,6 +220,13 @@ function toCompactPayload(state: GameState): CompactSavePayload {
     ],
     pc: state.pityCounters ?? {},
     ach: state.unlockedAchievements ?? [],
+    x: {
+      d: state.daily,
+      q: state.quests,
+      f: state.favorites,
+      sc: state.stats.totalStarClicks,
+      hr: state.stats.totalHighRarityCards,
+    },
   };
 }
 
@@ -251,10 +279,15 @@ function fromCompactPayload(compact: Partial<CompactSavePayload>): GameState | n
           totalCardsDrawn: compact.st[1] ?? 0,
           totalPlayTimeMs: compact.st[2] ?? 0,
           lastSavedAt: compact.st[3] ?? Date.now(),
+          totalStarClicks: compact.x?.sc ?? 0,
+          totalHighRarityCards: compact.x?.hr ?? 0,
         }
       : undefined,
     pityCounters: compact.pc && typeof compact.pc === 'object' ? compact.pc : {},
     unlockedAchievements: Array.isArray(compact.ach) ? compact.ach : [],
+    daily: compact.x?.d,
+    quests: compact.x?.q,
+    favorites: Array.isArray(compact.x?.f) ? compact.x?.f : undefined,
   };
 
   return mergeWithInitialState(partial);
@@ -308,13 +341,71 @@ export function extractSaveFromCurrentUrl(): GameState | null {
   }
 }
 
+const BACKUP_PREFIX = `${ECONOMY_CONSTANTS.SAVE_STORAGE_KEY}_backup_`;
+const BACKUP_COUNT = 3;
+const BACKUP_INTERVAL_MS = 15 * 60 * 1000;
+
+export interface SaveBackupInfo {
+  slot: number;
+  savedAt: number;
+  lifetimeShards: number;
+}
+
+function readBackupMeta(slot: number): SaveBackupInfo | null {
+  try {
+    const raw = localStorage.getItem(`${BACKUP_PREFIX}${slot}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<GameState>;
+    return {
+      slot,
+      savedAt: parsed.stats?.lastSavedAt ?? 0,
+      lifetimeShards: parsed.lifetimeShards ?? 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Liste les sauvegardes automatiques (de la plus récente à la plus ancienne). */
+export function listBackups(): SaveBackupInfo[] {
+  const out: SaveBackupInfo[] = [];
+  for (let i = 0; i < BACKUP_COUNT; i++) {
+    const meta = readBackupMeta(i);
+    if (meta) out.push(meta);
+  }
+  return out.sort((a, b) => b.savedAt - a.savedAt);
+}
+
+/** Conserve 3 sauvegardes tournantes, une toutes les 15 minutes maximum. */
+function rotateBackups(json: string): void {
+  const existing = listBackups();
+  const newest = existing[0];
+  const now = Date.now();
+  if (newest && now - newest.savedAt < BACKUP_INTERVAL_MS) return;
+  const used = new Set(existing.map((b) => b.slot));
+  let slot = [...Array(BACKUP_COUNT).keys()].find((i) => !used.has(i));
+  if (slot === undefined) slot = existing[existing.length - 1].slot;
+  localStorage.setItem(`${BACKUP_PREFIX}${slot}`, json);
+}
+
+export function loadBackup(slot: number): GameState | null {
+  try {
+    const raw = localStorage.getItem(`${BACKUP_PREFIX}${slot}`);
+    return raw ? mergeWithInitialState(JSON.parse(raw) as Partial<GameState>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function saveToLocalStorage(state: GameState): void {
   try {
     const payload: GameState = {
       ...state,
       stats: { ...state.stats, lastSavedAt: Date.now() },
     };
-    localStorage.setItem(ECONOMY_CONSTANTS.SAVE_STORAGE_KEY, JSON.stringify(payload));
+    const json = JSON.stringify(payload);
+    localStorage.setItem(ECONOMY_CONSTANTS.SAVE_STORAGE_KEY, json);
+    rotateBackups(json);
   } catch {
     // Ignorer si localStorage est indisponible
   }
@@ -341,6 +432,9 @@ export function loadFromLocalStorage(): GameState {
     const offlineShards = calculateOfflineShards(loaded, elapsedMs);
 
     if (offlineShards > 0) {
+      if (elapsedMs >= 60_000) {
+        pendingOfflineReport = { shards: offlineShards, elapsedMs };
+      }
       const withOffline: GameState = {
         ...loaded,
         shards: loaded.shards + offlineShards,

@@ -1,3 +1,4 @@
+import { canClaimDaily } from '../../engine/questEngine';
 import { ACHIEVEMENT_DEFINITIONS, BOOSTER_CONFIGS, ECONOMY_CONSTANTS, UPGRADE_NODES } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
 import { getUpgradeCost, isUpgradeVisible } from '../../engine/economyEngine';
@@ -25,6 +26,7 @@ interface HeaderHudProps {
   onSelectTab: (tab: ActiveTab) => void;
   onOpenSettings: () => void;
   onOpenAchievements: () => void;
+  onOpenDaily: () => void;
 }
 
 const TABS: { id: ActiveTab; label: string }[] = [
@@ -40,6 +42,7 @@ export function HeaderHud({
   onSelectTab,
   onOpenSettings,
   onOpenAchievements,
+  onOpenDaily,
 }: HeaderHudProps) {
   const { state, shardsPerSecond, pendingAscensionPoints } = useGameStore();
 
@@ -114,6 +117,14 @@ export function HeaderHud({
         </div>
 
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <button
+            type="button"
+            className={`pixel-btn pixel-btn-sm ${canClaimDaily(state) ? 'pixel-btn-primary' : ''}`}
+            onClick={onOpenDaily}
+            title="Récompense quotidienne et quêtes"
+          >
+            🎁 <span className="hud-settings-label">Quêtes</span>{canClaimDaily(state) ? ' !' : ''}
+          </button>
           <button
             type="button"
             className="pixel-btn pixel-btn-sm"

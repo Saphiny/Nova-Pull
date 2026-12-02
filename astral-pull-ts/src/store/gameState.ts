@@ -19,7 +19,11 @@ import {
   loadFromLocalStorage,
   saveToLocalStorage,
   serializeSave,
+  consumeOfflineReport,
+  loadBackup,
+  type OfflineReport,
 } from '../engine/saveSystem';
+import { claimDailyReward, claimQuestReward, refreshQuests } from '../engine/questEngine';
 import { ACHIEVEMENT_DEFINITIONS, ECONOMY_CONSTANTS } from '../config/balance';
 import {
   getBestAffordableBooster,
@@ -65,6 +69,12 @@ export interface GameStoreContextValue {
   triggerCosmicAscension: () => boolean;
   clickStar: () => { shardsEarned: number; isCrit: boolean; isFever: boolean };
   claimShootingStar: () => { shardsEarned: number };
+  claimDaily: () => boolean;
+  claimQuest: (questId: string) => boolean;
+  toggleFavorite: (cardId: string) => void;
+  restoreBackup: (slot: number) => boolean;
+  offlineReport: OfflineReport | null;
+  dismissOfflineReport: () => void;
   feverCharge: number;
   feverEndsAt: number;
   cometBoostEndsAt: number;
@@ -90,6 +100,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const lastStarClickAtRef = useRef<number>(0);
   const [cometBoostEndsAt, setCometBoostEndsAt] = useState<number>(0);
   const cometBoostEndsAtRef = useRef<number>(0);
+  const [cometActive, setCometActive] = useState<boolean>(false);
+  const [offlineReport, setOfflineReport] = useState<OfflineReport | null>(() => consumeOfflineReport());
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const toastIdRef = useRef<number>(0);
 
@@ -231,6 +243,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const end = now + COMET_DURATION_MS;
     cometBoostEndsAtRef.current = end;
     setCometBoostEndsAt(end);
+    setCometActive(true);
+    window.setTimeout(() => {
+      if (Date.now() >= cometBoostEndsAtRef.current) setCometActive(false);
+    }, COMET_DURATION_MS + 50);
 
     const nextState: GameState = {
       ...current,
@@ -296,6 +312,65 @@ export function GameProvider({ children }: { children: ReactNode }) {
     },
     [commitState]
   );
+
+  const claimDaily = useCallback((): boolean => {
+    const outcome = claimDailyReward(stateRef.current);
+    if (!outcome) return false;
+    commitState(outcome.next, true);
+    playStarClick(true);
+    pushToast(
+      `🎁 Récompense quotidienne — jour ${outcome.streak}`,
+      `+${Math.round(outcome.reward)} ◆`,
+      '#34d399'
+    );
+    return true;
+  }, [commitState, pushToast]);
+
+  const claimQuest = useCallback(
+    (questId: string): boolean => {
+      const outcome = claimQuestReward(stateRef.current, questId);
+      if (!outcome) return false;
+      commitState(outcome.next, true);
+      playUpgrade();
+      pushToast('✔ Quête terminée !', `+${Math.round(outcome.reward)} ◆`, '#34d399');
+      return true;
+    },
+    [commitState, pushToast]
+  );
+
+  const toggleFavorite = useCallback(
+    (cardId: string): void => {
+      const current = stateRef.current;
+      const fav = new Set(current.favorites ?? []);
+      if (fav.has(cardId)) fav.delete(cardId);
+      else fav.add(cardId);
+      commitState({ ...current, favorites: [...fav] }, true);
+    },
+    [commitState]
+  );
+
+  const restoreBackup = useCallback(
+    (slot: number): boolean => {
+      const loaded = loadBackup(slot);
+      if (!loaded) return false;
+      commitState(loaded, true);
+      return true;
+    },
+    [commitState]
+  );
+
+  const dismissOfflineReport = useCallback(() => setOfflineReport(null), []);
+
+  // Renouvellement des quêtes (au lancement puis chaque minute)
+  useEffect(() => {
+    const tick = () => {
+      const refreshed = refreshQuests(stateRef.current);
+      if (refreshed !== stateRef.current) commitState(refreshed, true);
+    };
+    tick();
+    const id = window.setInterval(tick, 60_000);
+    return () => window.clearInterval(id);
+  }, [commitState]);
 
   const exportSave = useCallback((): string => {
     return serializeSave(stateRef.current);
@@ -453,8 +528,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   );
 
   const baseShardsPerSecond = useMemo(() => calculateShardsPerSecond(state), [state]);
-  const shardsPerSecond =
-    Date.now() < cometBoostEndsAt ? baseShardsPerSecond * 2 : baseShardsPerSecond;
+  const shardsPerSecond = cometActive ? baseShardsPerSecond * 2 : baseShardsPerSecond;
   const pendingAscensionPoints = useMemo(() => calculatePendingAscensionPoints(state), [state]);
   const setCompletion = useMemo(() => calculateSetCompletionBonus(state), [state]);
 
@@ -471,6 +545,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       triggerCosmicAscension,
       clickStar,
       claimShootingStar,
+      claimDaily,
+      claimQuest,
+      toggleFavorite,
+      restoreBackup,
+      offlineReport,
+      dismissOfflineReport,
       feverCharge,
       feverEndsAt,
       cometBoostEndsAt,
@@ -491,6 +571,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
       triggerCosmicAscension,
       clickStar,
       claimShootingStar,
+      claimDaily,
+      claimQuest,
+      toggleFavorite,
+      restoreBackup,
+      offlineReport,
+      dismissOfflineReport,
       feverCharge,
       feverEndsAt,
       cometBoostEndsAt,

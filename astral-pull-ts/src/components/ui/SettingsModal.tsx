@@ -5,6 +5,8 @@ import {
   setMuted as setSoundMuted,
   subscribeMuteChange,
 } from '../../audio/soundEngine';
+import { getReduceMotion, setReduceMotion } from '../../engine/uiPrefs';
+import { listBackups } from '../../engine/saveSystem';
 import { formatNumber } from './HeaderHud';
 
 interface SettingsModalProps {
@@ -12,7 +14,9 @@ interface SettingsModalProps {
 }
 
 export function SettingsModal({ onClose }: SettingsModalProps) {
-  const { state, actions, exportSaveUrl } = useGameStore();
+  const { state, actions, exportSaveUrl, restoreBackup } = useGameStore();
+  const [reduceMotion, setReduceMotionState] = useState<boolean>(() => getReduceMotion());
+  const [backups] = useState(() => listBackups());
   const [exportText, setExportText] = useState<string>('');
   const [importText, setImportText] = useState<string>('');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
@@ -114,6 +118,60 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
             {muted ? 'Son : Muet' : 'Son : ON'}
           </button>
         </div>
+
+        {/* Animations réduites */}
+        <div
+          className="pixel-inset"
+          style={{ padding: '10px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}
+        >
+          <div>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>Réduire les animations</div>
+            <div style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
+              Désactive les effets animés (confort visuel / économie de batterie).
+            </div>
+          </div>
+          <button
+            type="button"
+            className={`pixel-btn pixel-btn-sm ${reduceMotion ? 'pixel-btn-primary' : ''}`}
+            aria-pressed={reduceMotion}
+            onClick={() => {
+              const next = !reduceMotion;
+              setReduceMotionState(next);
+              setReduceMotion(next);
+            }}
+          >
+            {reduceMotion ? 'ON' : 'OFF'}
+          </button>
+        </div>
+
+        {/* Sauvegardes automatiques locales */}
+        {backups.length > 0 && (
+          <div className="pixel-inset" style={{ padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <div style={{ fontSize: 12, fontWeight: 700 }}>Sauvegardes automatiques (3 dernières)</div>
+            {backups.map((b) => (
+              <div key={b.slot} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
+                  {new Date(b.savedAt).toLocaleString('fr-FR')} — ◆ {formatNumber(b.lifetimeShards)}
+                </span>
+                <button
+                  type="button"
+                  className="pixel-btn pixel-btn-sm"
+                  onClick={() => {
+                    const ok = window.confirm('Restaurer cette sauvegarde ? La progression actuelle sera remplacée.');
+                    if (!ok) return;
+                    setFeedback(
+                      restoreBackup(b.slot)
+                        ? { type: 'ok', msg: 'Sauvegarde restaurée.' }
+                        : { type: 'err', msg: 'Restauration impossible.' }
+                    );
+                  }}
+                >
+                  Restaurer
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Statistiques enrichies */}
         <div

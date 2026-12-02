@@ -451,6 +451,7 @@ body {
 /* ---------- Cartes TCG (Album format carte Pokémon 5:7) ---------- */
 
 .tcg-card-tile {
+  position: relative;
   aspect-ratio: 5 / 7;
   width: 100%;
   min-width: 0;
@@ -1030,4 +1031,13 @@ body {
 
 .card-3d-art {
   border-radius: 9px !important;
+}
+
+/* Option « Réduire les animations » */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
 }

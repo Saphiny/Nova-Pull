@@ -156,9 +156,10 @@ interface CardTileProps {
   card: CardDefinition;
   entry?: CardCollectionEntry;
   onSelect: (card: CardDefinition) => void;
+  favorite?: boolean;
 }
 
-export function CardTile({ card, entry, onSelect }: CardTileProps) {
+export function CardTile({ card, entry, onSelect, favorite }: CardTileProps) {
   const discovered = Boolean(entry?.discovered);
   const count = entry?.count ?? 0;
   const rarityMeta = RARITY_METADATA[card.rarity];
@@ -187,6 +188,14 @@ export function CardTile({ card, entry, onSelect }: CardTileProps) {
         cursor: discovered ? 'pointer' : 'default',
       }}
     >
+      {favorite && (
+        <span
+          aria-label="Favorite"
+          style={{ position: 'absolute', top: 2, right: 4, zIndex: 3, color: '#fbbf24', fontSize: 14 }}
+        >
+          ♥
+        </span>
+      )}
       {/* Cadre intérieur façon carte Pokémon */}
       <div
         className="tcg-card-inner"
