@@ -128,6 +128,11 @@ export function BoosterPack({
     });
   };
 
+  const registerTapRef = useRef(registerTap);
+  useEffect(() => {
+    registerTapRef.current = registerTap;
+  });
+
   // Auto-focus et écoute clavier globale (Espace / Entrée) dès l'apparition du paquet
   useEffect(() => {
     if (!disabled && !isTorn) {
@@ -152,21 +157,21 @@ export function BoosterPack({
         return;
       }
       e.preventDefault();
-      registerTap(96, 96, false);
+      registerTapRef.current(96, 96, false);
     };
     window.addEventListener('keydown', handleWindowKeyDown);
     return () => window.removeEventListener('keydown', handleWindowKeyDown);
-  });
+  }, [disabled, isTorn]);
 
   // Griffe Automatique : clique automatiquement à intervalle modéré
   useEffect(() => {
     if (disabled || isTorn || autoTapRatePerSec <= 0) return;
     const intervalMs = Math.max(140, Math.round(1000 / autoTapRatePerSec));
     const id = window.setInterval(() => {
-      registerTap(96 + (Math.random() - 0.5) * 60, 80 + (Math.random() - 0.5) * 60, true);
+      registerTapRef.current(96 + (Math.random() - 0.5) * 60, 80 + (Math.random() - 0.5) * 60, true);
     }, intervalMs);
     return () => window.clearInterval(id);
-  });
+  }, [disabled, isTorn, autoTapRatePerSec]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (disabled || isTorn) return;
