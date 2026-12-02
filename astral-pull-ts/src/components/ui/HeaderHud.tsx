@@ -73,6 +73,8 @@ export function HeaderHud({
 
   const visibleTabs = TABS.filter((tab) => tab.id !== 'prestige' || hasPrestiged);
 
+  const showPrestigeHud = hasPrestiged || pendingAscensionPoints >= 1;
+
   return (
     <header className="pixel-box hud-header" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
       {/* Ligne supérieure : Titre + Audio + Paramètres */}
@@ -168,51 +170,57 @@ export function HeaderHud({
           </div>
         </div>
 
-        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
-          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
-            Ascensions
-          </div>
-          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-purple)' }}>
-            ★ {state.prestige.ascensionCount}
-            <span style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 4 }}>
-              (×{state.prestige.globalMultiplier.toFixed(2)})
+        {showPrestigeHud && (
+          <>
+            <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+              <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+                Ascensions
+              </div>
+              <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-purple)' }}>
+                ★ {state.prestige.ascensionCount}
+                <span style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 4 }}>
+                  (×{state.prestige.globalMultiplier.toFixed(2)})
+                </span>
+              </div>
+            </div>
+
+            <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
+              <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
+                Points de Prestige
+              </div>
+              <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
+                ✦ {formatNumber(state.prestige.ascensionPoints)}
+                {pendingAscensionPoints > 0 && (
+                  <span style={{ fontSize: 11, color: 'var(--px-accent-green)', marginLeft: 4 }}>
+                    (+{formatNumber(pendingAscensionPoints)})
+                  </span>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Jauge permanente de progression vers l'Ascension (masquée jusqu'au déblocage du Prestige) */}
+      {showPrestigeHud && (
+        <div className="hud-ascension-bar" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--px-text-secondary)' }}>
+            <span>ASCENSION ({formatNumber(state.runShards)} / {formatNumber(threshold)} ◆)</span>
+            <span style={{ color: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-text-muted)' }}>
+              {pendingAscensionPoints > 0 ? `+${formatNumber(pendingAscensionPoints)} PP prêts !` : `${ascensionPct}%`}
             </span>
           </div>
-        </div>
-
-        <div className="pixel-inset hud-stat-card" style={{ padding: '8px 12px' }}>
-          <div className="hud-stat-label" style={{ fontSize: 10, color: 'var(--px-text-secondary)', textTransform: 'uppercase' }}>
-            Points de Prestige
-          </div>
-          <div className="hud-stat-value" style={{ fontSize: 18, fontWeight: 700, color: 'var(--px-accent-gold)' }}>
-            ✦ {formatNumber(state.prestige.ascensionPoints)}
-            {pendingAscensionPoints > 0 && (
-              <span style={{ fontSize: 11, color: 'var(--px-accent-green)', marginLeft: 4 }}>
-                (+{formatNumber(pendingAscensionPoints)})
-              </span>
-            )}
+          <div className="pixel-progress-track pixel-progress-track-sm">
+            <div
+              className="pixel-progress-fill"
+              style={{
+                width: `${ascensionPct}%`,
+                backgroundColor: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-accent-purple)',
+              }}
+            />
           </div>
         </div>
-      </div>
-
-      {/* Jauge permanente de progression vers l'Ascension */}
-      <div className="hud-ascension-bar" style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: 'var(--px-text-secondary)' }}>
-          <span>ASCENSION ({formatNumber(state.runShards)} / {formatNumber(threshold)} ◆)</span>
-          <span style={{ color: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-text-muted)' }}>
-            {pendingAscensionPoints > 0 ? `+${formatNumber(pendingAscensionPoints)} PP prêts !` : `${ascensionPct}%`}
-          </span>
-        </div>
-        <div className="pixel-progress-track pixel-progress-track-sm">
-          <div
-            className="pixel-progress-fill"
-            style={{
-              width: `${ascensionPct}%`,
-              backgroundColor: pendingAscensionPoints > 0 ? 'var(--px-accent-gold)' : 'var(--px-accent-purple)',
-            }}
-          />
-        </div>
-      </div>
+      )}
 
       {/* Onglets de navigation */}
       <nav className="pixel-tabs" aria-label="Navigation principale">
