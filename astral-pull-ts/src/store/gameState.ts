@@ -31,6 +31,7 @@ import {
   buyUpgradeInState,
   calculateSetCompletionBonus,
   calculateShardsPerSecond,
+  getStarClickStats,
 } from '../engine/economyEngine';
 import {
   applyAscension,
@@ -40,6 +41,7 @@ import {
 import {
   playAscension,
   playShardGain,
+  playStarClick,
   playUpgrade,
   shouldSilenceAutoOpen,
 } from '../audio/soundEngine';
@@ -54,6 +56,7 @@ export interface GameStoreContextValue {
   setAutomationTarget: (target: BoosterTierId | 'auto') => void;
   setAutomationInstantMode: (instantMode: boolean) => void;
   triggerCosmicAscension: () => boolean;
+  clickStar: () => { shardsEarned: number; isCrit: boolean };
   exportSaveUrl: () => string;
   downloadSaveFile: () => void;
 }
@@ -120,6 +123,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     commitState(nextState, true);
     playAscension();
     return true;
+  }, [commitState]);
+
+  const clickStar = useCallback((): { shardsEarned: number; isCrit: boolean } => {
+    const current = stateRef.current;
+    const stats = getStarClickStats(current);
+    const isCrit = stats.critChance > 0 && Math.random() < stats.critChance;
+    const shardsEarned = isCrit ? stats.normalShards * stats.critMultiplier : stats.normalShards;
+
+    const nextState: GameState = {
+      ...current,
+      shards: current.shards + shardsEarned,
+      lifetimeShards: current.lifetimeShards + shardsEarned,
+      runShards: current.runShards + shardsEarned,
+    };
+    commitState(nextState, false);
+    playStarClick(isCrit);
+    return { shardsEarned, isCrit };
   }, [commitState]);
 
   const toggleAutomation = useCallback(
@@ -334,6 +354,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setAutomationTarget,
       setAutomationInstantMode,
       triggerCosmicAscension,
+      clickStar,
       exportSaveUrl,
       downloadSaveFile,
     }),
@@ -347,6 +368,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setAutomationTarget,
       setAutomationInstantMode,
       triggerCosmicAscension,
+      clickStar,
       exportSaveUrl,
       downloadSaveFile,
     ]

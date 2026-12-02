@@ -5,6 +5,7 @@ import { getEffectiveBoosterCost } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 import { RARITY_METADATA, type BoosterConfig, type BoosterTierId, type CardRarity } from '../../types/game';
 import { formatNumber } from './HeaderHud';
+import { StarClicker } from './StarClicker';
 
 interface BoosterShopProps {
   onStartOpen: (boosterId: BoosterTierId, pullQty: number) => void;
@@ -132,6 +133,8 @@ export function BoosterShop({ onStartOpen, onPrestiged }: BoosterShopProps) {
           ))}
         </div>
       </div>
+
+      <StarClicker />
 
       <div className="grid-boosters">
         {visibleBoosters.map((cfg) => {

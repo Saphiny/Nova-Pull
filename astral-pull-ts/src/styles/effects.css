@@ -767,3 +767,66 @@
     display: none !important;
   }
 }
+
+/* === Étoile Stellaire (Clicker central) === */
+.star-clicker-btn {
+  background: transparent;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+  outline: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.08s steps(2);
+  animation: star-idle-float 2.2s steps(4) infinite;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.star-clicker-btn:hover {
+  transform: scale(1.06);
+}
+
+.star-clicker-btn--pressed {
+  animation: none !important;
+  transform: scale(0.88) !important;
+}
+
+@keyframes star-idle-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.star-click-float {
+  position: absolute;
+  pointer-events: none;
+  font-family: var(--px-font-title);
+  font-size: 11px;
+  color: #38bdf8;
+  text-shadow: 2px 2px 0 #000000;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+  animation: star-float-up 0.65s ease-out forwards;
+  z-index: 10;
+}
+
+.star-click-float--crit {
+  font-size: 13px;
+  color: #fbbf24;
+}
+
+@keyframes star-float-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(0.95);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -42px) scale(1.1);
+  }
+}

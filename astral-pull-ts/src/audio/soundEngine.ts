@@ -287,3 +287,17 @@ export function playAscension(): void {
   });
   playTone(523.25, 0.42, 'triangle', 0.06, 0.52);
 }
+
+/**
+ * Tintement court et brillant lors du clic sur l'Étoile Centrale.
+ */
+export function playStarClick(isCrit: boolean): void {
+  if (isCrit) {
+    playTone(987.77, 0.05, 'square', 0.05, 0);
+    playTone(1318.51, 0.07, 'square', 0.055, 0.045);
+    playTone(1760, 0.12, 'triangle', 0.05, 0.09);
+  } else {
+    playTone(659.25, 0.045, 'triangle', 0.04, 0);
+    playTone(880, 0.065, 'triangle', 0.035, 0.035);
+  }
+}

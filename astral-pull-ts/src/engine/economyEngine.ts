@@ -248,6 +248,27 @@ export function getAutoTapRatePerSec(state: GameState): number {
   return 0.5 + lvl * 0.5;
 }
 
+export function getStarClickStats(state: GameState): {
+  normalShards: number;
+  critChance: number;
+  critMultiplier: number;
+} {
+  const powerLvl = state.upgrades['click_power'] ?? 0;
+  const critLvl = state.upgrades['click_crit'] ?? 0;
+  const synergyLvl = state.upgrades['click_synergy'] ?? 0;
+
+  const baseClick = (1 + powerLvl) * Math.max(1, state.prestige.globalMultiplier);
+  const spsBonus = synergyLvl > 0 ? calculateShardsPerSecond(state) * (synergyLvl * 0.02) : 0;
+  const normalShards = Math.max(1, baseClick + spsBonus);
+  const critChance = Math.min(0.6, critLvl * 0.05);
+
+  return {
+    normalShards,
+    critChance,
+    critMultiplier: 3,
+  };
+}
+
 export function getShardMultiplier(state: GameState): number {
   const resonanceLvl = state.upgrades['shard_multiplier'] ?? 0;
   const resonanceRate = getUpgradeNode('shard_multiplier')?.effectPerLevel ?? 0.15;

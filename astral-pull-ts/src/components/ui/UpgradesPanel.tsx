@@ -14,7 +14,9 @@ interface TreeNodePos {
 }
 
 const UPGRADE_TREE_LAYOUT: TreeNodePos[] = [
+  { id: 'click_power', col: 0, row: 0, shortLabel: 'Clic ★', color: '#fde047' },
   { id: 'shard_multiplier', col: 1, row: 0, shortLabel: 'Résonance', color: '#4ade80' },
+  { id: 'click_crit', col: 2, row: 0, shortLabel: 'Crit ★', color: '#f97316' },
   { id: 'unlock_silver_pack', col: 3, row: 0, shortLabel: 'B. Argent', color: '#38bdf8' },
   { id: 'shard_cap_boost', col: 0, row: 1, shortLabel: 'Plafond', color: '#fbbf24' },
   { id: 'reveal_all_skill', col: 1, row: 1, shortLabel: 'Révélation', color: '#e879f9' },
@@ -28,6 +30,7 @@ const UPGRADE_TREE_LAYOUT: TreeNodePos[] = [
   { id: 'auto_tapper', col: 1, row: 3, shortLabel: 'Griffe Auto', color: '#c084fc' },
   { id: 'double_shard_chance', col: 2, row: 3, shortLabel: 'Écho ×2', color: '#fef08a' },
   { id: 'unlock_astral_pack', col: 3, row: 3, shortLabel: 'B. Astral', color: '#e879f9' },
+  { id: 'click_synergy', col: 0, row: 4, shortLabel: 'Onde ★', color: '#fb923c' },
   { id: 'auto_opener', col: 1, row: 4, shortLabel: 'Auto-Achat', color: '#a855f7' },
   { id: 'multi_pull_discount', col: 2, row: 4, shortLabel: 'Rabais', color: '#f43f5e' },
   { id: 'unlock_divine_pack', col: 3, row: 4, shortLabel: 'B. Divin', color: '#22d3ee' },
@@ -152,6 +155,31 @@ function UpgradeSkillIcon({ id, color, locked }: { id: string; color: string; lo
           <rect x="4" y="4" width="4" height="4" fill={main} />
         </>
       )}
+      {id === 'click_power' && (
+        <>
+          <rect x="5" y="1" width="2" height="10" fill={main} />
+          <rect x="1" y="5" width="10" height="2" fill={main} />
+          <rect x="3" y="3" width="6" height="6" fill={main} />
+          <rect x="5" y="5" width="2" height="2" fill={hi} />
+        </>
+      )}
+      {id === 'click_crit' && (
+        <>
+          <rect x="6" y="1" width="3" height="3" fill={hi} />
+          <rect x="4" y="4" width="4" height="2" fill={main} />
+          <rect x="5" y="6" width="4" height="2" fill={hi} />
+          <rect x="3" y="8" width="3" height="3" fill={main} />
+        </>
+      )}
+      {id === 'click_synergy' && (
+        <>
+          <rect x="4" y="4" width="4" height="4" fill={hi} />
+          <rect x="2" y="2" width="8" height="1" fill={main} />
+          <rect x="2" y="9" width="8" height="1" fill={main} />
+          <rect x="2" y="3" width="1" height="6" fill={main} />
+          <rect x="9" y="3" width="1" height="6" fill={main} />
+        </>
+      )}
       {id.endsWith('_pack') && (
         <>
           <rect x="3" y="1" width="6" height="2" fill={hi} />
@@ -166,6 +194,12 @@ function UpgradeSkillIcon({ id, color, locked }: { id: string; color: string; lo
 
 function formatUpgradeEffect(node: UpgradeNode, level: number): string {
   switch (node.id) {
+    case 'click_power':
+      return `Actuel : +${1 + level * node.effectPerLevel} ◆ / clic de base`;
+    case 'click_crit':
+      return `Actuel : ${Math.round(level * node.effectPerLevel * 100)}% chance crit ×3`;
+    case 'click_synergy':
+      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% prod./s par clic`;
     case 'shard_multiplier': {
       const mult = Math.pow(1 + node.effectPerLevel, level);
       return `Actuel : ×${mult.toFixed(2)} Éclats`;
