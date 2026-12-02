@@ -197,9 +197,9 @@ function formatUpgradeEffect(node: UpgradeNode, level: number): string {
     case 'click_power':
       return `Actuel : +${1 + level * node.effectPerLevel} ◆ / clic de base`;
     case 'click_crit':
-      return `Actuel : ${Math.round(level * node.effectPerLevel * 100)}% chance crit ×3`;
+      return `Actuel : ${Math.round(level * node.effectPerLevel * 100)}% chance crit ×2.5`;
     case 'click_synergy':
-      return `Actuel : +${Math.round(level * node.effectPerLevel * 100)}% prod./s par clic`;
+      return `Actuel : +${(level * node.effectPerLevel * 100).toFixed(1)}% prod./s par clic`;
     case 'shard_multiplier': {
       const mult = Math.pow(1 + node.effectPerLevel, level);
       return `Actuel : ×${mult.toFixed(2)} Éclats`;

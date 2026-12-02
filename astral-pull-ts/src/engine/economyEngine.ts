@@ -258,14 +258,14 @@ export function getStarClickStats(state: GameState): {
   const synergyLvl = state.upgrades['click_synergy'] ?? 0;
 
   const baseClick = (1 + powerLvl) * Math.max(1, state.prestige.globalMultiplier);
-  const spsBonus = synergyLvl > 0 ? calculateShardsPerSecond(state) * (synergyLvl * 0.02) : 0;
+  const spsBonus = synergyLvl > 0 ? calculateShardsPerSecond(state) * (synergyLvl * 0.002) : 0;
   const normalShards = Math.max(1, baseClick + spsBonus);
-  const critChance = Math.min(0.6, critLvl * 0.05);
+  const critChance = Math.min(0.3, critLvl * 0.03);
 
   return {
     normalShards,
     critChance,
-    critMultiplier: 3,
+    critMultiplier: 2.5,
   };
 }
 

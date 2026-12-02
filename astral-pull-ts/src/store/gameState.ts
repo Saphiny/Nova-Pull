@@ -200,7 +200,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const stats = getStarClickStats(current);
     const isCrit = stats.critChance > 0 && Math.random() < stats.critChance;
     const isFever = now < feverEndsAtRef.current;
-    const feverMult = isFever ? 2.5 : 1;
+    const feverMult = isFever ? 1.75 : 1;
     const shardsEarned =
       (isCrit ? stats.normalShards * stats.critMultiplier : stats.normalShards) * feverMult;
 
@@ -211,7 +211,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           const end = now + FEVER_DURATION_MS;
           feverEndsAtRef.current = end;
           setFeverEndsAt(end);
-          pushToast('🔥 FIÈVRE STELLAIRE !', 'Clics sur l’Étoile ×2.5 pendant 10 secondes !', '#f97316');
+          pushToast('🔥 FIÈVRE STELLAIRE !', 'Clics sur l’Étoile ×1.75 pendant 10 secondes !', '#f97316');
           return 0;
         }
         return next;

@@ -30,7 +30,7 @@ export function StarClicker() {
   }, [feverEndsAt, cometBoostEndsAt]);
 
   const stats = getStarClickStats(state);
-  const displayClickValue = isFeverActive ? stats.normalShards * 2.5 : stats.normalShards;
+  const displayClickValue = isFeverActive ? stats.normalShards * 1.75 : stats.normalShards;
   const feverSecLeft = isFeverActive ? Math.max(0, (feverEndsAt - nowMs) / 1000) : 0;
   const cometSecLeft = isCometActive ? Math.max(0, (cometBoostEndsAt - nowMs) / 1000) : 0;
 
@@ -163,7 +163,7 @@ export function StarClicker() {
       <div style={{ width: 'min(260px, 100%)', display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10 }}>
           <span style={{ color: isFeverActive ? '#fb923c' : 'var(--px-text-secondary)', fontWeight: isFeverActive ? 700 : 400 }}>
-            {isFeverActive ? '🔥 FIÈVRE ×2.5 ACTIF' : 'Fièvre Stellaire'}
+            {isFeverActive ? '🔥 FIÈVRE ×1.75 ACTIF' : 'Fièvre Stellaire'}
           </span>
           <span style={{ color: isFeverActive ? '#fbbf24' : 'var(--px-text-muted)' }}>
             {isFeverActive ? `${feverSecLeft.toFixed(1)}s` : `${Math.round(feverCharge)}%`}
