@@ -93,6 +93,7 @@ export function PackOpeningStage({
   const [phase, setPhase] = useState<StagePhase>('ready');
   const [activeResult, setActiveResult] = useState<PackOpenResult | null>(null);
   const [activePending, setActivePending] = useState<PendingPackRequest | null>(null);
+  const [packIndex, setPackIndex] = useState<number>(1);
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [flashColor, setFlashColor] = useState<string | null>(null);
@@ -133,6 +134,7 @@ export function PackOpeningStage({
   if (pendingPack && pendingPack.sessionId !== prevPendingSession) {
     setPrevPendingSession(pendingPack.sessionId);
     setActivePending(pendingPack);
+    setPackIndex(1);
     setActiveResult(null);
     setSelectedTier(pendingPack.boosterId);
     setRevealedIndices([]);
@@ -147,6 +149,7 @@ export function PackOpeningStage({
       const shown = selectDisplayedCards(externalPackResult.drawnCards);
       setActiveResult(externalPackResult);
       setActivePending(null);
+      setPackIndex(1);
       setSelectedTier(externalPackResult.boosterId);
       setErrorMessage(null);
       if (externalPackResult.wasAutoOpened) {
@@ -182,7 +185,7 @@ export function PackOpeningStage({
   const handlePendingCracked = () => {
     if (!activePending) return;
     setErrorMessage(null);
-    const result = executePackPurchase(activePending.boosterId, activePending.pullQty);
+    const result = executePackPurchase(activePending.boosterId, 1);
     if (!result) {
       const cfg = BOOSTER_CONFIGS[activePending.boosterId];
       setErrorMessage(`Éclats insuffisants pour ouvrir le ${cfg.name}.`);
@@ -192,7 +195,20 @@ export function PackOpeningStage({
     setActiveResult(result);
     setRevealedIndices([]);
     setPhase('revealing');
-    onPackPurchased?.(result);
+    if (packIndex >= activePending.pullQty) {
+      onPackPurchased?.(result);
+    }
+  };
+
+  const handleNextPendingPack = () => {
+    if (!activePending) return;
+    setPackIndex((prev) => prev + 1);
+    setActiveResult(null);
+    setRevealedIndices([]);
+    setErrorMessage(null);
+    setFlashColor(null);
+    setIsShaking(false);
+    setPhase('cracking');
   };
 
   const handlePackSliced = () => {
@@ -395,11 +411,16 @@ export function PackOpeningStage({
       {/* PHASE 1B : OUVERTURE PAR CLICS / APPUIS (Éclats consommés uniquement à la fin) */}
       {phase === 'cracking' && activePending && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '8px 0' }}>
+          {activePending.pullQty > 1 && (
+            <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)', fontSize: 12 }}>
+              Paquet {packIndex} / {activePending.pullQty}
+            </span>
+          )}
           <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
             Cliquez ou tapez sur le paquet pour l’ouvrir !
           </div>
           <BoosterPack
-            key={`${activePending.boosterId}-${activePending.sessionId}`}
+            key={`${activePending.boosterId}-${activePending.sessionId}-${packIndex}`}
             boosterId={activePending.boosterId}
             onOpened={handlePendingCracked}
             requiredClicks={requiredClicks}
@@ -408,9 +429,17 @@ export function PackOpeningStage({
         </div>
       )}
 
-      {/* PHASE 2 : RÉVÉLATION DES CARTES (8 CARTES MAX AFFICHÉES) */}
+      {/* PHASE 2 : RÉVÉLATION DES CARTES */}
       {phase === 'revealing' && activeResult && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {activePending && activePending.pullQty > 1 && (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <span className="pixel-badge" style={{ color: 'var(--px-accent-gold)', fontSize: 11 }}>
+                Paquet {packIndex} / {activePending.pullQty}
+              </span>
+            </div>
+          )}
+
           {hiddenExtraCount > 0 && (
             <div
               className="pixel-inset"
@@ -459,9 +488,19 @@ export function PackOpeningStage({
                 </span>
               </div>
 
-              <button type="button" className="px-btn px-btn--primary" onClick={handleResetToReady}>
-                Ouvrir un autre booster
-              </button>
+              {activePending && packIndex < activePending.pullQty ? (
+                <button
+                  type="button"
+                  className="px-btn px-btn--gold"
+                  onClick={handleNextPendingPack}
+                >
+                  Paquet suivant ({packIndex + 1} / {activePending.pullQty}) →
+                </button>
+              ) : (
+                <button type="button" className="px-btn px-btn--primary" onClick={handleResetToReady}>
+                  Ouvrir un autre booster
+                </button>
+              )}
             </div>
           )}
         </div>
