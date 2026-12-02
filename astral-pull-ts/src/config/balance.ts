@@ -107,6 +107,15 @@ export const BOOSTER_ORDER: BoosterTierId[] = [
   'divine',
 ];
 
+export const BASE_CLICKS_BY_TIER: Record<BoosterTierId, number> = {
+  standard: 10,
+  silver: 50,
+  gold: 150,
+  diamond: 400,
+  astral: 1000,
+  divine: 2500,
+};
+
 export const BOOSTER_CONFIGS: Record<BoosterTierId, BoosterConfig> = {
   standard: {
     id: 'standard',
@@ -243,6 +252,30 @@ export const UPGRADE_NODES: UpgradeNode[] = [
     effectPerLevel: 1,
   },
   {
+    id: 'pack_breaker',
+    name: 'Brise-Sceau',
+    description: 'Réduit le nombre de clics/appuis requis pour ouvrir un booster (-18% / niv.).',
+    category: 'automation',
+    currency: 'shards',
+    baseCost: 300,
+    costMultiplier: 2.4,
+    maxLevel: 15,
+    requires: ['reveal_all_skill'],
+    effectPerLevel: 0.18,
+  },
+  {
+    id: 'auto_tapper',
+    name: 'Griffe Automatique',
+    description: 'Clique automatiquement sur le paquet pour l’ouvrir (+0.5 clic/s par niv.).',
+    category: 'automation',
+    currency: 'shards',
+    baseCost: 1_200,
+    costMultiplier: 2.7,
+    maxLevel: 10,
+    requires: ['pack_breaker'],
+    effectPerLevel: 0.5,
+  },
+  {
     id: 'auto_opener',
     name: 'Ouverture Automatique',
     description: 'Débloque et accélère l’achat et l’ouverture automatique de boosters.',
@@ -251,7 +284,7 @@ export const UPGRADE_NODES: UpgradeNode[] = [
     baseCost: 10_000,
     costMultiplier: 4.0,
     maxLevel: 10,
-    requires: ['reveal_all_skill'],
+    requires: ['auto_tapper'],
     effectPerLevel: 500,
   },
   {

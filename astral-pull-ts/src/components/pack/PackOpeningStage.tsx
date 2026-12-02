@@ -6,6 +6,7 @@ import {
 } from 'react';
 import { BOOSTER_CONFIGS } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
+import { getAutoTapRatePerSec, getRequiredPackClicks } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
 import {
   RARITY_METADATA,
@@ -24,7 +25,7 @@ export interface PackOpeningStageProps {
   onPackComplete?: (result: PackOpenResult) => void;
 }
 
-type StagePhase = 'ready' | 'revealing';
+type StagePhase = 'ready' | 'cracking' | 'revealing';
 
 const MAX_DISPLAYED_CARDS = 8;
 
@@ -123,13 +124,15 @@ export function PackOpeningStage({
     if (externalPackResult) {
       const shown = selectDisplayedCards(externalPackResult.drawnCards);
       setActiveResult(externalPackResult);
+      setSelectedTier(externalPackResult.boosterId);
       setErrorMessage(null);
       if (externalPackResult.wasAutoOpened) {
         setRevealedIndices(shown.map((_, i) => i));
+        setPhase('revealing');
       } else {
         setRevealedIndices([]);
+        setPhase('cracking');
       }
-      setPhase('revealing');
     }
   }
 
@@ -205,6 +208,11 @@ export function PackOpeningStage({
   const selectedConfig = BOOSTER_CONFIGS[selectedTier];
   const canAffordSelected = state.shards >= selectedConfig.costShards;
   const canRevealAll = (state.upgrades['reveal_all_skill'] ?? 0) > 0;
+  const requiredClicks = getRequiredPackClicks(
+    state,
+    activeResult ? activeResult.boosterId : selectedTier
+  );
+  const autoTapRatePerSec = getAutoTapRatePerSec(state);
 
   const allRevealed =
     activeResult !== null && revealedIndices.length >= displayedCards.length;
@@ -319,6 +327,24 @@ export function PackOpeningStage({
             boosterId={selectedTier}
             onOpened={handlePackSliced}
             disabled={!canAffordSelected}
+            requiredClicks={requiredClicks}
+            autoTapRatePerSec={autoTapRatePerSec}
+          />
+        </div>
+      )}
+
+      {/* PHASE 1B : OUVERTURE PAR CLICS / APPUIS DU PAQUET ACHETÉ */}
+      {phase === 'cracking' && activeResult && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '8px 0' }}>
+          <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
+            Cliquez ou tapez sur le paquet pour l’ouvrir !
+          </div>
+          <BoosterPack
+            key={`${activeResult.boosterId}-${activeResult.openedAt}`}
+            boosterId={activeResult.boosterId}
+            onOpened={() => setPhase('revealing')}
+            requiredClicks={requiredClicks}
+            autoTapRatePerSec={autoTapRatePerSec}
           />
         </div>
       )}

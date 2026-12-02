@@ -9,6 +9,8 @@ export interface BoosterPackProps {
   onOpened: () => void;
   disabled?: boolean;
   instantMode?: boolean;
+  requiredClicks?: number;
+  autoTapRatePerSec?: number;
 }
 
 interface SparkParticle {
@@ -20,40 +22,39 @@ interface SparkParticle {
   color: string;
 }
 
-const SLICE_THRESHOLD_PX = 120;
-
 /**
  * Sachet de booster interactif en Pixel Art.
- * Le joueur peut trancher le haut du paquet horizontalement (souris/tactile)
- * ou utiliser le bouton d'ouverture rapide.
+ * Le joueur doit cliquer/taper un certain nombre de fois sur le paquet pour briser le sceau
+ * (réductible et automatisable via l'arbre d'améliorations).
  */
 export function BoosterPack({
   boosterId,
   onOpened,
   disabled = false,
   instantMode = false,
+  requiredClicks = 10,
+  autoTapRatePerSec = 0,
 }: BoosterPackProps) {
   const cfg = BOOSTER_CONFIGS[boosterId];
 
-  const [sliceProgress, setSliceProgress] = useState(0);
-  const [isSlicing, setIsSlicing] = useState(false);
+  const [clicks, setClicks] = useState(0);
+  const [isTapping, setIsTapping] = useState(false);
   const [isTorn, setIsTorn] = useState(false);
-  const [bladeX, setBladeX] = useState<number | null>(null);
   const [sparks, setSparks] = useState<SparkParticle[]>([]);
 
-  const startXRef = useRef<number | null>(null);
-  const lastSparkXRef = useRef<number>(0);
   const sparkIdRef = useRef<number>(0);
   const tearTimeoutRef = useRef<number | null>(null);
+  const tapAnimTimeoutRef = useRef<number | null>(null);
   const zoneRef = useRef<HTMLDivElement | null>(null);
+  const onOpenedRef = useRef(onOpened);
+  onOpenedRef.current = onOpened;
 
   const [prevBoosterId, setPrevBoosterId] = useState<BoosterTierId>(boosterId);
   if (prevBoosterId !== boosterId) {
     setPrevBoosterId(boosterId);
-    setSliceProgress(0);
-    setIsSlicing(false);
+    setClicks(0);
+    setIsTapping(false);
     setIsTorn(false);
-    setBladeX(null);
     setSparks([]);
   }
 
@@ -61,6 +62,9 @@ export function BoosterPack({
     return () => {
       if (tearTimeoutRef.current !== null) {
         window.clearTimeout(tearTimeoutRef.current);
+      }
+      if (tapAnimTimeoutRef.current !== null) {
+        window.clearTimeout(tapAnimTimeoutRef.current);
       }
     };
   }, []);
@@ -84,98 +88,94 @@ export function BoosterPack({
   const triggerOpen = () => {
     if (isTorn || disabled) return;
     setIsTorn(true);
-    setIsSlicing(false);
-    setBladeX(null);
-    setSliceProgress(100);
+    setIsTapping(false);
     spawnSparks(96, 34, 16);
     playPackSlice();
 
     if (instantMode) {
-      onOpened();
+      onOpenedRef.current();
       return;
     }
 
     tearTimeoutRef.current = window.setTimeout(() => {
-      onOpened();
-    }, 420);
+      onOpenedRef.current();
+    }, 380);
   };
+
+  const registerTap = (localX = 96, localY = 96, silent = false) => {
+    if (disabled || isTorn) return;
+
+    setIsTapping(true);
+    if (tapAnimTimeoutRef.current !== null) {
+      window.clearTimeout(tapAnimTimeoutRef.current);
+    }
+    tapAnimTimeoutRef.current = window.setTimeout(() => {
+      setIsTapping(false);
+    }, 110);
+
+    spawnSparks(localX, localY, silent ? 2 : 4);
+
+    setClicks((prev) => {
+      const next = Math.min(requiredClicks, prev + 1);
+      const pct = Math.round((next / Math.max(1, requiredClicks)) * 100);
+      if (!silent) {
+        playSliceTick(pct);
+      }
+      if (next >= requiredClicks) {
+        window.setTimeout(() => triggerOpen(), 0);
+      }
+      return next;
+    });
+  };
+
+  // Griffe Automatique : clique automatiquement à intervalle modéré
+  useEffect(() => {
+    if (disabled || isTorn || autoTapRatePerSec <= 0) return;
+    const intervalMs = Math.max(140, Math.round(1000 / autoTapRatePerSec));
+    const id = window.setInterval(() => {
+      registerTap(96 + (Math.random() - 0.5) * 60, 80 + (Math.random() - 0.5) * 60, true);
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  });
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (disabled || isTorn) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    startXRef.current = e.clientX;
-    lastSparkXRef.current = e.clientX;
+    let localX = 96;
+    let localY = 96;
     if (zoneRef.current) {
       const rect = zoneRef.current.getBoundingClientRect();
-      setBladeX(Math.max(6, Math.min(186, e.clientX - rect.left)));
+      localX = Math.max(8, Math.min(184, e.clientX - rect.left));
+      localY = Math.max(8, Math.min(240, e.clientY - rect.top));
     }
-    setIsSlicing(true);
+    registerTap(localX, localY, false);
   };
 
-  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!isSlicing || startXRef.current === null || disabled || isTorn) return;
-    const deltaX = Math.abs(e.clientX - startXRef.current);
-    const pct = Math.min(100, Math.round((deltaX / SLICE_THRESHOLD_PX) * 100));
-    setSliceProgress(pct);
-
-    if (zoneRef.current) {
-      const rect = zoneRef.current.getBoundingClientRect();
-      setBladeX(Math.max(6, Math.min(186, e.clientX - rect.left)));
-    }
-
-    if (Math.abs(e.clientX - lastSparkXRef.current) >= 14 && zoneRef.current) {
-      const rect = zoneRef.current.getBoundingClientRect();
-      spawnSparks(e.clientX - rect.left, 44, 3);
-      playSliceTick(pct);
-      lastSparkXRef.current = e.clientX;
-    }
-
-    if (pct >= 100) {
-      startXRef.current = null;
-      triggerOpen();
-    }
-  };
-
-  const handlePointerUp = () => {
-    if (!isTorn) {
-      setIsSlicing(false);
-      setBladeX(null);
-      startXRef.current = null;
-      setSliceProgress(0);
-    }
-  };
-
+  const sliceProgress = Math.min(100, Math.round((clicks / Math.max(1, requiredClicks)) * 100));
   const segments = 10;
   const filledSegments = Math.round((sliceProgress / 100) * segments);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
       {/* Sachet Booster Pixel Art */}
       <div
         ref={zoneRef}
         onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
         className={`px-pack-wrapper ${
-          isSlicing ? 'px-pack-wrapper--slicing' : !isTorn ? 'px-pack-wrapper--idle' : ''
+          isTapping ? 'px-pack-wrapper--slicing' : !isTorn ? 'px-pack-wrapper--idle' : ''
         }`}
         style={{
           width: 192,
           height: 256,
-          cursor: disabled ? 'not-allowed' : isSlicing ? 'grabbing' : 'ew-resize',
+          cursor: disabled ? 'not-allowed' : 'pointer',
           opacity: disabled ? 0.55 : 1,
         }}
-        role="slider"
-        aria-label={`Trancher le ${cfg.name}`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={sliceProgress}
+        role="button"
+        aria-label={`Cliquer pour ouvrir ${cfg.name} (${clicks}/${requiredClicks})`}
         tabIndex={disabled ? -1 : 0}
         onKeyDown={(e) => {
           if (!disabled && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault();
-            triggerOpen();
+            registerTap(96, 96, false);
           }
         }}
       >
@@ -219,25 +219,6 @@ export function BoosterPack({
                 width: `${Math.max(4, (sliceProgress / 100) * 176)}px`,
                 backgroundColor: '#ffffff',
                 boxShadow: `0 0 0 2px ${cfg.accentColor}`,
-              }}
-            />
-          )}
-
-          {/* Curseur lame pixelisée suivant le doigt/souris */}
-          {isSlicing && bladeX !== null && !isTorn && (
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                left: bladeX - 5,
-                bottom: -4,
-                width: 10,
-                height: 10,
-                backgroundColor: '#ffffff',
-                border: `2px solid ${cfg.accentColor}`,
-                boxShadow: '2px 2px 0 #000000',
-                zIndex: 10,
-                pointerEvents: 'none',
               }}
             />
           )}
@@ -285,7 +266,7 @@ export function BoosterPack({
         </div>
       </div>
 
-      {/* Jauge de découpe segmentée */}
+      {/* Jauge de clics segmentée */}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
         <div
           style={{
@@ -311,21 +292,9 @@ export function BoosterPack({
         <span style={{ fontSize: 11, color: 'var(--px-text-secondary)' }}>
           {isTorn
             ? 'OUVERTURE...'
-            : isSlicing
-              ? `DÉCOUPE : ${sliceProgress}%`
-              : 'GLISSER SUR LE HAUT POUR TRANCHER'}
+            : `CLICS : ${clicks} / ${requiredClicks}${autoTapRatePerSec > 0 ? ` · Auto ${autoTapRatePerSec.toFixed(1)}/s` : ''}`}
         </span>
       </div>
-
-      {/* Bouton d'ouverture accélérée */}
-      <button
-        type="button"
-        className="px-btn px-btn--primary"
-        disabled={disabled || isTorn}
-        onClick={triggerOpen}
-      >
-        Ouverture rapide
-      </button>
     </div>
   );
 }

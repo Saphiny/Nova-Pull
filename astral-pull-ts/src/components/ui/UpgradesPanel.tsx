@@ -8,7 +8,7 @@ import { formatNumber } from './HeaderHud';
 interface TreeNodePos {
   id: string;
   col: 0 | 1 | 2;
-  row: 0 | 1 | 2 | 3;
+  row: 0 | 1 | 2 | 3 | 4;
   shortLabel: string;
   color: string;
 }
@@ -19,11 +19,13 @@ const UPGRADE_TREE_LAYOUT: TreeNodePos[] = [
   { id: 'reveal_all_skill', col: 1, row: 1, shortLabel: 'Révélation', color: '#e879f9' },
   { id: 'cosmic_luck', col: 2, row: 1, shortLabel: 'Chance', color: '#38bdf8' },
   { id: 'duplicate_recycler', col: 0, row: 2, shortLabel: 'Recyclage', color: '#f59e0b' },
-  { id: 'auto_opener', col: 1, row: 2, shortLabel: 'Auto', color: '#a855f7' },
+  { id: 'pack_breaker', col: 1, row: 2, shortLabel: 'Brise-Sceau', color: '#fb7185' },
   { id: 'pity_accelerator', col: 2, row: 2, shortLabel: 'Garantie', color: '#22d3ee' },
   { id: 'set_synergy', col: 0, row: 3, shortLabel: 'Synergie', color: '#34d399' },
-  { id: 'multi_pull_discount', col: 1, row: 3, shortLabel: 'Rabais', color: '#fb7185' },
+  { id: 'auto_tapper', col: 1, row: 3, shortLabel: 'Griffe Auto', color: '#c084fc' },
   { id: 'double_shard_chance', col: 2, row: 3, shortLabel: 'Écho ×2', color: '#fef08a' },
+  { id: 'auto_opener', col: 1, row: 4, shortLabel: 'Auto-Achat', color: '#a855f7' },
+  { id: 'multi_pull_discount', col: 2, row: 4, shortLabel: 'Rabais', color: '#f43f5e' },
 ];
 
 const NODE_POS_MAP: Record<string, TreeNodePos> = Object.fromEntries(
@@ -91,6 +93,22 @@ function UpgradeSkillIcon({ id, color, locked }: { id: string; color: string; lo
           <rect x="5" y="5" width="2" height="2" fill={hi} />
         </>
       )}
+      {id === 'pack_breaker' && (
+        <>
+          <rect x="2" y="2" width="3" height="4" fill={hi} />
+          <rect x="7" y="2" width="3" height="4" fill={main} />
+          <rect x="4" y="5" width="4" height="2" fill={hi} />
+          <rect x="5" y="7" width="2" height="4" fill={main} />
+        </>
+      )}
+      {id === 'auto_tapper' && (
+        <>
+          <rect x="3" y="1" width="2" height="5" fill={main} />
+          <rect x="7" y="1" width="2" height="5" fill={main} />
+          <rect x="2" y="6" width="8" height="3" fill={hi} />
+          <rect x="4" y="9" width="4" height="2" fill={main} />
+        </>
+      )}
       {id === 'auto_opener' && (
         <>
           <rect x="4" y="1" width="4" height="2" fill={main} />
@@ -145,6 +163,14 @@ function formatUpgradeEffect(node: UpgradeNode, level: number): string {
     }
     case 'reveal_all_skill':
       return level > 0 ? 'Bouton « Tout révéler » débloqué !' : 'Débloque le bouton « Tout révéler »';
+    case 'pack_breaker': {
+      const pct = Math.round((1 - Math.pow(1 - node.effectPerLevel, level)) * 100);
+      return `Actuel : -${pct}% clics requis`;
+    }
+    case 'auto_tapper': {
+      if (level === 0) return 'Clique auto sur le paquet (1 clic/s au niv. 1)';
+      return `Actuel : ${(0.5 + level * node.effectPerLevel).toFixed(1)} clics/s`;
+    }
     case 'auto_opener': {
       if (level === 0) return `Débloque l’auto-ouverture (-${node.effectPerLevel}ms/niv)`;
       const interval = calculateAutoIntervalMs(level);
@@ -272,7 +298,7 @@ export function UpgradesPanel() {
         <div className="skill-tree-canvas">
           <svg
             className="skill-tree-lines"
-            viewBox="0 0 300 400"
+            viewBox="0 0 300 500"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -304,7 +330,7 @@ export function UpgradesPanel() {
             })}
           </svg>
 
-          <div className="skill-tree-grid">
+          <div className="skill-tree-grid skill-tree-grid--5rows">
             {UPGRADE_TREE_LAYOUT.map((pos) => {
               const node = nodeById[pos.id];
               if (!node) return null;

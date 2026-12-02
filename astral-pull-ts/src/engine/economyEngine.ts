@@ -1,6 +1,7 @@
 import type { BoosterTierId, CardDefinition, GameState, UpgradeNode } from '../types/game';
 import {
   ACHIEVEMENT_DEFINITIONS,
+  BASE_CLICKS_BY_TIER,
   BOOSTER_ORDER,
   ECONOMY_CONSTANTS,
   UPGRADE_NODES,
@@ -220,6 +221,20 @@ export function getEffectiveBoosterCost(state: GameState, baseCostShards: number
   const discountRate = getUpgradeNode('multi_pull_discount')?.effectPerLevel ?? 0.04;
   const mult = Math.max(0.5, 1 - discountLvl * discountRate);
   return Math.max(1, Math.floor(baseCostShards * mult));
+}
+
+export function getRequiredPackClicks(state: GameState, boosterId: BoosterTierId): number {
+  const baseClicks = BASE_CLICKS_BY_TIER[boosterId] ?? 10;
+  const breakerLvl = state.upgrades['pack_breaker'] ?? 0;
+  if (breakerLvl <= 0) return baseClicks;
+  const reductionRate = getUpgradeNode('pack_breaker')?.effectPerLevel ?? 0.18;
+  return Math.max(1, Math.ceil(baseClicks * Math.pow(1 - reductionRate, breakerLvl)));
+}
+
+export function getAutoTapRatePerSec(state: GameState): number {
+  const lvl = state.upgrades['auto_tapper'] ?? 0;
+  if (lvl <= 0) return 0;
+  return 0.5 + lvl * 0.5;
 }
 
 export function getShardMultiplier(state: GameState): number {
