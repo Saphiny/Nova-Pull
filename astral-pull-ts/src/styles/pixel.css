@@ -722,7 +722,7 @@ body {
   width: min(360px, calc(100vw - 24px));
   padding: 10px 12px;
   z-index: 120;
-  pointer-events: none;
+  pointer-events: auto;
   background-color: #0d1626;
 }
 
@@ -1019,4 +1019,15 @@ body {
   .prestige-chain-link {
     display: none;
   }
+}
+
+/* === 3D Interactive Album Card === */
+.card-3d-face {
+  border-radius: 14px !important;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.card-3d-art {
+  border-radius: 9px !important;
 }

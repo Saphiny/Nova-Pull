@@ -175,7 +175,8 @@ export function PrestigeTree() {
   const { state, pendingAscensionPoints, actions, triggerCosmicAscension } = useGameStore();
   const [confirmAscend, setConfirmAscend] = useState(false);
   const [confirmCosmic, setConfirmCosmic] = useState(false);
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const holdTimerRef = useRef<number | null>(null);
   const didLongPressRef = useRef<boolean>(false);
@@ -216,14 +217,14 @@ export function PrestigeTree() {
   };
 
   const handleNodePointerEnter = (id: string, e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'mouse') {
-      setInspectedId(id);
+    if (e.pointerType === 'mouse' && !selectedId) {
+      setHoveredId(id);
     }
   };
 
   const handleNodePointerLeave = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse') {
-      setInspectedId(null);
+      setHoveredId(null);
     }
   };
 
@@ -235,13 +236,14 @@ export function PrestigeTree() {
     }
     holdTimerRef.current = window.setTimeout(() => {
       didLongPressRef.current = true;
-      setInspectedId(id);
-    }, 180);
+      setHoveredId(id);
+    }, 200);
   };
 
   const handleNodePointerUp = (node: UpgradeNode, e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse') {
-      actions.buyUpgrade(node.id);
+      setSelectedId(node.id);
+      setHoveredId(null);
       return;
     }
     if (holdTimerRef.current !== null) {
@@ -250,14 +252,11 @@ export function PrestigeTree() {
     }
     if (didLongPressRef.current) {
       didLongPressRef.current = false;
-      setInspectedId(null);
+      setHoveredId(null);
       return;
     }
-    // Tap rapide sur mobile : achète si possible, sinon affiche brièvement la fiche
-    const bought = actions.buyUpgrade(node.id);
-    if (!bought) {
-      setInspectedId(node.id);
-    }
+    setSelectedId(node.id);
+    setHoveredId(null);
   };
 
   const handleNodePointerCancel = () => {
@@ -266,11 +265,13 @@ export function PrestigeTree() {
       holdTimerRef.current = null;
     }
     didLongPressRef.current = false;
-    setInspectedId(null);
+    setHoveredId(null);
   };
 
-  const inspectedNode = inspectedId ? nodeById[inspectedId] : null;
-  const inspectedPos = inspectedId ? NODE_POS_MAP[inspectedId] : null;
+  const activeId = selectedId ?? hoveredId;
+  const inspectedNode = activeId ? nodeById[activeId] : null;
+  const inspectedPos = activeId ? NODE_POS_MAP[activeId] : null;
+  const isConfirmMode = selectedId !== null && selectedId === activeId;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -436,7 +437,7 @@ export function PrestigeTree() {
           return (
             <div
               className="pixel-box skill-tooltip-card"
-              role="tooltip"
+              role="dialog"
               style={{ borderColor: inspectedPos.color }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -463,6 +464,8 @@ export function PrestigeTree() {
                   paddingTop: 6,
                   borderTop: '2px solid #1e293b',
                   fontSize: 11,
+                  gap: 8,
+                  flexWrap: 'wrap',
                 }}
               >
                 {isMax ? (
@@ -471,11 +474,44 @@ export function PrestigeTree() {
                   <span style={{ color: 'var(--px-accent-red)' }}>Requis : {reqNames}</span>
                 ) : (
                   <>
-                    <span style={{ color: 'var(--px-text-secondary)' }}>Coût :</span>
-                    <strong style={{ color: canAfford ? 'var(--px-accent-gold)' : 'var(--px-accent-red)' }}>
-                      ✦ {formatNumber(cost)} PP
-                    </strong>
+                    <span style={{ color: 'var(--px-text-secondary)' }}>
+                      Coût :{' '}
+                      <strong style={{ color: canAfford ? 'var(--px-accent-gold)' : 'var(--px-accent-red)' }}>
+                        ✦ {formatNumber(cost)} PP
+                      </strong>
+                    </span>
+                    {isConfirmMode && (
+                      <div style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
+                        <button
+                          type="button"
+                          className="pixel-btn pixel-btn-sm"
+                          onClick={() => setSelectedId(null)}
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="button"
+                          className={`pixel-btn pixel-btn-sm ${canAfford ? 'pixel-btn-gold' : ''}`}
+                          disabled={!canAfford}
+                          onClick={() => {
+                            actions.buyUpgrade(inspectedNode.id);
+                          }}
+                        >
+                          Confirmer
+                        </button>
+                      </div>
+                    )}
                   </>
+                )}
+                {isConfirmMode && (isMax || !requiresMet) && (
+                  <button
+                    type="button"
+                    className="pixel-btn pixel-btn-sm"
+                    style={{ marginLeft: 'auto' }}
+                    onClick={() => setSelectedId(null)}
+                  >
+                    Fermer
+                  </button>
                 )}
               </div>
             </div>

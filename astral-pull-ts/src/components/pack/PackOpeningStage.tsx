@@ -19,10 +19,18 @@ import { BoosterPack } from './BoosterPack';
 import { CardFlipper } from './CardFlipper';
 import { formatNumber } from '../ui/HeaderHud';
 
+export interface PendingPackRequest {
+  boosterId: BoosterTierId;
+  pullQty: number;
+  sessionId: number;
+}
+
 export interface PackOpeningStageProps {
   initialBoosterId?: BoosterTierId;
+  pendingPack?: PendingPackRequest | null;
   externalPackResult?: PackOpenResult | null;
   onPackComplete?: (result: PackOpenResult) => void;
+  onPackPurchased?: (result: PackOpenResult) => void;
 }
 
 type StagePhase = 'ready' | 'cracking' | 'revealing';
@@ -69,19 +77,22 @@ function selectDisplayedCards(cards: DrawnCard[]): DrawnCard[] {
 
 /**
  * Scène interactive d'ouverture de boosters en Pixel Art :
- * 1. Sélection du palier & découpe interactive du sachet (`BoosterPack`)
- * 2. Révélation carte par carte sur tapis de jeu (8 cartes max affichées) avec anticipation, flash & screen shake
+ * 1. Sélection du palier & clics/appuis pour briser le sceau (`BoosterPack`)
+ * 2. Consommation des Éclats uniquement une fois le paquet ouvert, puis révélation des cartes
  */
 export function PackOpeningStage({
   initialBoosterId = 'standard',
+  pendingPack = null,
   externalPackResult = null,
   onPackComplete,
+  onPackPurchased,
 }: PackOpeningStageProps) {
   const { state, actions } = useGameStore();
 
   const [selectedTier, setSelectedTier] = useState<BoosterTierId>(initialBoosterId);
   const [phase, setPhase] = useState<StagePhase>('ready');
   const [activeResult, setActiveResult] = useState<PackOpenResult | null>(null);
+  const [activePending, setActivePending] = useState<PendingPackRequest | null>(null);
   const [revealedIndices, setRevealedIndices] = useState<number[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [flashColor, setFlashColor] = useState<string | null>(null);
@@ -118,27 +129,75 @@ export function PackOpeningStage({
     }, 390);
   };
 
+  const [prevPendingSession, setPrevPendingSession] = useState<number | null>(null);
+  if (pendingPack && pendingPack.sessionId !== prevPendingSession) {
+    setPrevPendingSession(pendingPack.sessionId);
+    setActivePending(pendingPack);
+    setActiveResult(null);
+    setSelectedTier(pendingPack.boosterId);
+    setRevealedIndices([]);
+    setErrorMessage(null);
+    setPhase('cracking');
+  }
+
   const [prevExternalResult, setPrevExternalResult] = useState<PackOpenResult | null>(null);
   if (externalPackResult !== prevExternalResult) {
     setPrevExternalResult(externalPackResult);
     if (externalPackResult) {
       const shown = selectDisplayedCards(externalPackResult.drawnCards);
       setActiveResult(externalPackResult);
+      setActivePending(null);
       setSelectedTier(externalPackResult.boosterId);
       setErrorMessage(null);
       if (externalPackResult.wasAutoOpened) {
         setRevealedIndices(shown.map((_, i) => i));
-        setPhase('revealing');
       } else {
         setRevealedIndices([]);
-        setPhase('cracking');
       }
+      setPhase('revealing');
     }
   }
 
+  const executePackPurchase = (boosterId: BoosterTierId, pullQty: number): PackOpenResult | null => {
+    const first = actions.buyAndOpenBooster(boosterId, false);
+    if (!first) return null;
+    if (pullQty <= 1) return first;
+
+    const allDrawn = [...first.drawnCards];
+    let totalShardsEarned = first.totalShardsEarned;
+    for (let i = 1; i < pullQty; i++) {
+      const next = actions.buyAndOpenBooster(boosterId, false);
+      if (!next) break;
+      allDrawn.push(...next.drawnCards);
+      totalShardsEarned += next.totalShardsEarned;
+    }
+
+    return {
+      ...first,
+      drawnCards: allDrawn,
+      totalShardsEarned,
+    };
+  };
+
+  const handlePendingCracked = () => {
+    if (!activePending) return;
+    setErrorMessage(null);
+    const result = executePackPurchase(activePending.boosterId, activePending.pullQty);
+    if (!result) {
+      const cfg = BOOSTER_CONFIGS[activePending.boosterId];
+      setErrorMessage(`Éclats insuffisants pour ouvrir le ${cfg.name}.`);
+      setPhase('ready');
+      return;
+    }
+    setActiveResult(result);
+    setRevealedIndices([]);
+    setPhase('revealing');
+    onPackPurchased?.(result);
+  };
+
   const handlePackSliced = () => {
     setErrorMessage(null);
-    const result = actions.buyAndOpenBooster(selectedTier, false);
+    const result = executePackPurchase(selectedTier, 1);
 
     if (!result) {
       const cfg = BOOSTER_CONFIGS[selectedTier];
@@ -210,7 +269,7 @@ export function PackOpeningStage({
   const canRevealAll = (state.upgrades['reveal_all_skill'] ?? 0) > 0;
   const requiredClicks = getRequiredPackClicks(
     state,
-    activeResult ? activeResult.boosterId : selectedTier
+    activePending ? activePending.boosterId : activeResult ? activeResult.boosterId : selectedTier
   );
   const autoTapRatePerSec = getAutoTapRatePerSec(state);
 
@@ -294,7 +353,7 @@ export function PackOpeningStage({
                     opacity: affordable ? 1 : 0.7,
                   }}
                 >
-                  {cfg.name.replace('Booster ', '')} ({cfg.costShards})
+                  {cfg.name.replace('Booster ', '')}
                 </button>
               );
             })}
@@ -303,7 +362,7 @@ export function PackOpeningStage({
           <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--px-text-secondary)' }}>
             <span>{selectedConfig.description}</span>{' '}
             <strong style={{ color: canAffordSelected ? '#4ade80' : '#f43f5e' }}>
-              Coût : {selectedConfig.costShards} Éclats
+              Coût : {formatNumber(selectedConfig.costShards)} Éclats
             </strong>
           </div>
 
@@ -333,16 +392,16 @@ export function PackOpeningStage({
         </div>
       )}
 
-      {/* PHASE 1B : OUVERTURE PAR CLICS / APPUIS DU PAQUET ACHETÉ */}
-      {phase === 'cracking' && activeResult && (
+      {/* PHASE 1B : OUVERTURE PAR CLICS / APPUIS (Éclats consommés uniquement à la fin) */}
+      {phase === 'cracking' && activePending && (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, padding: '8px 0' }}>
           <div style={{ fontSize: 12, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
             Cliquez ou tapez sur le paquet pour l’ouvrir !
           </div>
           <BoosterPack
-            key={`${activeResult.boosterId}-${activeResult.openedAt}`}
-            boosterId={activeResult.boosterId}
-            onOpened={() => setPhase('revealing')}
+            key={`${activePending.boosterId}-${activePending.sessionId}`}
+            boosterId={activePending.boosterId}
+            onOpened={handlePendingCracked}
             requiredClicks={requiredClicks}
             autoTapRatePerSec={autoTapRatePerSec}
           />

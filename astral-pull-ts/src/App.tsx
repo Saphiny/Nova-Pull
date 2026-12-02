@@ -7,10 +7,10 @@ import { PrestigeTree } from './components/ui/PrestigeTree';
 import { AutomationPanel } from './components/ui/AutomationPanel';
 import { SettingsModal } from './components/ui/SettingsModal';
 import { CardAlbum } from './components/album/CardAlbum';
-import { PackOpeningStage } from './components/pack/PackOpeningStage';
+import { PackOpeningStage, type PendingPackRequest } from './components/pack/PackOpeningStage';
 import { BOOSTER_CONFIGS } from './config/balance';
 import { getEffectiveBoosterCost } from './engine/economyEngine';
-import type { PackOpenResult } from './types/game';
+import type { BoosterTierId } from './types/game';
 import {
   isMuted as isSoundMuted,
   setMuted as setSoundMuted,
@@ -18,47 +18,26 @@ import {
 } from './audio/soundEngine';
 
 function PackResultModal({
-  result,
-  pullQty,
+  pendingPack,
   onClose,
   onReopen,
 }: {
-  result: PackOpenResult;
-  pullQty: number;
+  pendingPack: PendingPackRequest;
   onClose: () => void;
-  onReopen: (next: PackOpenResult) => void;
+  onReopen: () => void;
 }) {
-  const { state, actions } = useGameStore();
-  const cfg = BOOSTER_CONFIGS[result.boosterId];
+  const { state } = useGameStore();
+  const [isPurchased, setIsPurchased] = useState(false);
+  const [prevSessionId, setPrevSessionId] = useState(pendingPack.sessionId);
+  if (pendingPack.sessionId !== prevSessionId) {
+    setPrevSessionId(pendingPack.sessionId);
+    setIsPurchased(false);
+  }
+
+  const cfg = BOOSTER_CONFIGS[pendingPack.boosterId];
   const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
-  const totalCost = unitCost * pullQty;
+  const totalCost = unitCost * pendingPack.pullQty;
   const canAffordAgain = state.shards >= totalCost;
-
-  const handleReopen = () => {
-    if (!canAffordAgain) return;
-    const first = actions.buyAndOpenBooster(result.boosterId, false);
-    if (!first) return;
-
-    if (pullQty === 1) {
-      onReopen(first);
-      return;
-    }
-
-    const allDrawn = [...first.drawnCards];
-    let totalShardsEarned = first.totalShardsEarned;
-    for (let i = 1; i < pullQty; i++) {
-      const next = actions.buyAndOpenBooster(result.boosterId, false);
-      if (!next) break;
-      allDrawn.push(...next.drawnCards);
-      totalShardsEarned += next.totalShardsEarned;
-    }
-
-    onReopen({
-      ...first,
-      drawnCards: allDrawn,
-      totalShardsEarned,
-    });
-  };
 
   return (
     <div className="pixel-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
@@ -69,17 +48,19 @@ function PackResultModal({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ fontSize: 13, color: cfg.accentColor }}>
-            OUVERTURE — {cfg.name.toUpperCase()} {pullQty > 1 ? `(×${pullQty})` : ''}
+            OUVERTURE — {cfg.name.toUpperCase()} {pendingPack.pullQty > 1 ? `(×${pendingPack.pullQty})` : ''}
           </h2>
           <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              className={`pixel-btn pixel-btn-sm ${canAffordAgain ? 'pixel-btn-gold' : ''}`}
-              disabled={!canAffordAgain}
-              onClick={handleReopen}
-            >
-              ↻ Rouvrir {pullQty > 1 ? `×${pullQty}` : ''} (◆ {formatNumber(totalCost)})
-            </button>
+            {isPurchased && (
+              <button
+                type="button"
+                className={`pixel-btn pixel-btn-sm ${canAffordAgain ? 'pixel-btn-gold' : ''}`}
+                disabled={!canAffordAgain}
+                onClick={onReopen}
+              >
+                ↻ Rouvrir {pendingPack.pullQty > 1 ? `×${pendingPack.pullQty}` : ''} (◆ {formatNumber(totalCost)})
+              </button>
+            )}
             <button
               type="button"
               className="pixel-btn pixel-btn-sm pixel-btn-primary"
@@ -91,8 +72,9 @@ function PackResultModal({
         </div>
 
         <PackOpeningStage
-          initialBoosterId={result.boosterId}
-          externalPackResult={result}
+          initialBoosterId={pendingPack.boosterId}
+          pendingPack={pendingPack}
+          onPackPurchased={() => setIsPurchased(true)}
         />
       </div>
     </div>
@@ -102,8 +84,8 @@ function PackResultModal({
 function AppContent() {
   const { state } = useGameStore();
   const [activeTab, setActiveTab] = useState<ActiveTab>('shop');
-  const [activePackResult, setActivePackResult] = useState<PackOpenResult | null>(null);
-  const [lastPullQty, setLastPullQty] = useState<number>(1);
+  const [pendingPack, setPendingPack] = useState<PendingPackRequest | null>(null);
+  const [sessionCounter, setSessionCounter] = useState<number>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isSoundMuted());
 
@@ -120,6 +102,12 @@ function AppContent() {
     setSoundMuted(next);
   };
 
+  const startPackSession = (boosterId: BoosterTierId, pullQty: number) => {
+    const nextId = sessionCounter + 1;
+    setSessionCounter(nextId);
+    setPendingPack({ boosterId, pullQty, sessionId: nextId });
+  };
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -134,13 +122,13 @@ function AppContent() {
 
       if (e.key === 'Escape') {
         if (settingsOpen) setSettingsOpen(false);
-        else if (activePackResult) setActivePackResult(null);
+        else if (pendingPack) setPendingPack(null);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen, activePackResult]);
+  }, [settingsOpen, pendingPack]);
 
   return (
     <>
@@ -157,10 +145,7 @@ function AppContent() {
         <div className="app-main-content">
           {effectiveTab === 'shop' && (
             <BoosterShop
-              onPackOpened={(result, qty = 1) => {
-                setLastPullQty(qty);
-                setActivePackResult(result);
-              }}
+              onStartOpen={startPackSession}
               onPrestiged={() => setActiveTab('prestige')}
             />
           )}
@@ -170,12 +155,11 @@ function AppContent() {
           {effectiveTab === 'automation' && <AutomationPanel />}
         </div>
 
-        {activePackResult && (
+        {pendingPack && (
           <PackResultModal
-            result={activePackResult}
-            pullQty={lastPullQty}
-            onClose={() => setActivePackResult(null)}
-            onReopen={(next) => setActivePackResult(next)}
+            pendingPack={pendingPack}
+            onClose={() => setPendingPack(null)}
+            onReopen={() => startPackSession(pendingPack.boosterId, pendingPack.pullQty)}
           />
         )}
 

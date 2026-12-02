@@ -208,7 +208,8 @@ function formatUpgradeEffect(node: UpgradeNode, level: number): string {
 
 export function UpgradesPanel() {
   const { state, actions } = useGameStore();
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const holdTimerRef = useRef<number | null>(null);
   const didLongPressRef = useRef<boolean>(false);
@@ -225,14 +226,14 @@ export function UpgradesPanel() {
   const nodeById = Object.fromEntries(shardUpgrades.map((n) => [n.id, n]));
 
   const handleNodePointerEnter = (id: string, e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'mouse') {
-      setInspectedId(id);
+    if (e.pointerType === 'mouse' && !selectedId) {
+      setHoveredId(id);
     }
   };
 
   const handleNodePointerLeave = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse') {
-      setInspectedId(null);
+      setHoveredId(null);
     }
   };
 
@@ -244,13 +245,14 @@ export function UpgradesPanel() {
     }
     holdTimerRef.current = window.setTimeout(() => {
       didLongPressRef.current = true;
-      setInspectedId(id);
-    }, 180);
+      setHoveredId(id);
+    }, 200);
   };
 
   const handleNodePointerUp = (node: UpgradeNode, e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'mouse') {
-      actions.buyUpgrade(node.id);
+      setSelectedId(node.id);
+      setHoveredId(null);
       return;
     }
     if (holdTimerRef.current !== null) {
@@ -259,13 +261,11 @@ export function UpgradesPanel() {
     }
     if (didLongPressRef.current) {
       didLongPressRef.current = false;
-      setInspectedId(null);
+      setHoveredId(null);
       return;
     }
-    const bought = actions.buyUpgrade(node.id);
-    if (!bought) {
-      setInspectedId(node.id);
-    }
+    setSelectedId(node.id);
+    setHoveredId(null);
   };
 
   const handleNodePointerCancel = () => {
@@ -274,11 +274,13 @@ export function UpgradesPanel() {
       holdTimerRef.current = null;
     }
     didLongPressRef.current = false;
-    setInspectedId(null);
+    setHoveredId(null);
   };
 
-  const inspectedNode = inspectedId ? nodeById[inspectedId] : null;
-  const inspectedPos = inspectedId ? NODE_POS_MAP[inspectedId] : null;
+  const activeId = selectedId ?? hoveredId;
+  const inspectedNode = activeId ? nodeById[activeId] : null;
+  const inspectedPos = activeId ? NODE_POS_MAP[activeId] : null;
+  const isConfirmMode = selectedId !== null && selectedId === activeId;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -305,7 +307,7 @@ export function UpgradesPanel() {
         }}
       >
         <div style={{ fontSize: 10, color: 'var(--px-text-secondary)', textAlign: 'center' }}>
-          PC : survoler pour les détails · Mobile : maintenir appuyé · Cliquer pour acheter
+          Survoler / maintenir pour aperçu · Cliquer pour confirmer l’achat
         </div>
 
         <div className="skill-tree-canvas">
@@ -374,7 +376,16 @@ export function UpgradesPanel() {
                   <button
                     type="button"
                     className={`skill-node ${stateClass}`}
-                    style={{ borderColor: isMax ? '#fbbf24' : requiresMet ? pos.color : '#1e293b' }}
+                    style={{
+                      borderColor:
+                        selectedId === node.id
+                          ? '#ffffff'
+                          : isMax
+                            ? '#fbbf24'
+                            : requiresMet
+                              ? pos.color
+                              : '#1e293b',
+                    }}
                     onPointerEnter={(e) => handleNodePointerEnter(node.id, e)}
                     onPointerLeave={handleNodePointerLeave}
                     onPointerDown={(e) => handleNodePointerDown(node.id, e)}
@@ -415,7 +426,7 @@ export function UpgradesPanel() {
           return (
             <div
               className="pixel-box skill-tooltip-card"
-              role="tooltip"
+              role="dialog"
               style={{ borderColor: inspectedPos.color }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
@@ -442,6 +453,8 @@ export function UpgradesPanel() {
                   paddingTop: 6,
                   borderTop: '2px solid #1e293b',
                   fontSize: 11,
+                  gap: 8,
+                  flexWrap: 'wrap',
                 }}
               >
                 {isMax ? (
@@ -450,11 +463,44 @@ export function UpgradesPanel() {
                   <span style={{ color: 'var(--px-accent-red)' }}>Requis : {reqNames}</span>
                 ) : (
                   <>
-                    <span style={{ color: 'var(--px-text-secondary)' }}>Coût :</span>
-                    <strong style={{ color: canAfford ? 'var(--px-accent-primary)' : 'var(--px-accent-red)' }}>
-                      ◆ {formatNumber(cost)}
-                    </strong>
+                    <span style={{ color: 'var(--px-text-secondary)' }}>
+                      Coût :{' '}
+                      <strong style={{ color: canAfford ? 'var(--px-accent-primary)' : 'var(--px-accent-red)' }}>
+                        ◆ {formatNumber(cost)}
+                      </strong>
+                    </span>
+                    {isConfirmMode && (
+                      <div style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
+                        <button
+                          type="button"
+                          className="pixel-btn pixel-btn-sm"
+                          onClick={() => setSelectedId(null)}
+                        >
+                          Annuler
+                        </button>
+                        <button
+                          type="button"
+                          className={`pixel-btn pixel-btn-sm ${canAfford ? 'pixel-btn-primary' : ''}`}
+                          disabled={!canAfford}
+                          onClick={() => {
+                            actions.buyUpgrade(inspectedNode.id);
+                          }}
+                        >
+                          Confirmer
+                        </button>
+                      </div>
+                    )}
                   </>
+                )}
+                {isConfirmMode && (isMax || !requiresMet) && (
+                  <button
+                    type="button"
+                    className="pixel-btn pixel-btn-sm"
+                    style={{ marginLeft: 'auto' }}
+                    onClick={() => setSelectedId(null)}
+                  >
+                    Fermer
+                  </button>
                 )}
               </div>
             </div>

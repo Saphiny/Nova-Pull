@@ -3,11 +3,11 @@ import { BOOSTER_CONFIGS } from '../../config/balance';
 import { isBoosterVisible } from '../../engine/boosterEngine';
 import { getEffectiveBoosterCost } from '../../engine/economyEngine';
 import { useGameStore } from '../../store/gameState';
-import { RARITY_METADATA, type BoosterConfig, type CardRarity, type PackOpenResult } from '../../types/game';
+import { RARITY_METADATA, type BoosterConfig, type BoosterTierId, type CardRarity } from '../../types/game';
 import { formatNumber } from './HeaderHud';
 
 interface BoosterShopProps {
-  onPackOpened: (result: PackOpenResult, pullQty?: number) => void;
+  onStartOpen: (boosterId: BoosterTierId, pullQty: number) => void;
   onPrestiged?: () => void;
 }
 
@@ -58,7 +58,7 @@ function formatEta(missingShards: number, shardsPerSecond: number): string {
   return `~${hr}h ${min % 60}m`;
 }
 
-export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
+export function BoosterShop({ onStartOpen, onPrestiged }: BoosterShopProps) {
   const { state, shardsPerSecond, pendingAscensionPoints, actions } = useGameStore();
   const [pullQty, setPullQty] = useState<PullQuantity>(1);
   const [confirmPrestige, setConfirmPrestige] = useState(false);
@@ -90,32 +90,7 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
     const unitCost = getEffectiveBoosterCost(state, cfg.costShards);
     const totalCost = unitCost * pullQty;
     if (state.shards < totalCost) return;
-
-    const first = actions.buyAndOpenBooster(cfg.id, false);
-    if (!first) return;
-
-    if (pullQty === 1) {
-      onPackOpened(first, 1);
-      return;
-    }
-
-    const allDrawn = [...first.drawnCards];
-    let totalShardsEarned = first.totalShardsEarned;
-    for (let i = 1; i < pullQty; i++) {
-      const next = actions.buyAndOpenBooster(cfg.id, false);
-      if (!next) break;
-      allDrawn.push(...next.drawnCards);
-      totalShardsEarned += next.totalShardsEarned;
-    }
-
-    onPackOpened(
-      {
-        ...first,
-        drawnCards: allDrawn,
-        totalShardsEarned,
-      },
-      pullQty
-    );
+    onStartOpen(cfg.id, pullQty);
   };
 
   return (
@@ -128,26 +103,21 @@ export function BoosterShop({ onPackOpened, onPrestiged }: BoosterShopProps) {
           </span>
         </div>
 
-        {/* Bouton Prestige (grisé jusqu'à 1 PP) + Sélecteur de quantité */}
+        {/* Bouton Prestige (visible uniquement à partir de 1 PP) + Sélecteur de quantité */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={`pixel-btn pixel-btn-sm ${canPrestige ? 'pixel-btn-gold' : ''}`}
-            disabled={!canPrestige}
-            onClick={handlePrestigeClick}
-            onBlur={() => setConfirmPrestige(false)}
-            title={
-              canPrestige
-                ? `Déclencher un Prestige pour gagner +${formatNumber(pendingAscensionPoints)} PP`
-                : 'Atteignez 1 Point de Prestige pour débloquer le Prestige'
-            }
-          >
-            {confirmPrestige
-              ? `Confirmer (+${formatNumber(pendingAscensionPoints)} PP)`
-              : canPrestige
-                ? `★ Prestige (+${formatNumber(pendingAscensionPoints)} PP)`
-                : '★ Prestige (0 PP)'}
-          </button>
+          {canPrestige && (
+            <button
+              type="button"
+              className="pixel-btn pixel-btn-sm pixel-btn-gold"
+              onClick={handlePrestigeClick}
+              onBlur={() => setConfirmPrestige(false)}
+              title={`Déclencher un Prestige pour gagner +${formatNumber(pendingAscensionPoints)} PP`}
+            >
+              {confirmPrestige
+                ? `Confirmer (+${formatNumber(pendingAscensionPoints)} PP)`
+                : `★ Prestige (+${formatNumber(pendingAscensionPoints)} PP)`}
+            </button>
+          )}
 
           <span className="shop-qty-label" style={{ fontSize: 11, color: 'var(--px-text-secondary)', marginLeft: 4 }}>TIRAGE :</span>
           {([1, 5, 10, 30] as PullQuantity[]).map((qty) => (
